@@ -322,12 +322,16 @@ func (c *Consensus) Members() (Membership, error) {
 	}, nil
 }
 
-func (c *Consensus) Node() (node.Info, error) {
-	return node.Info{
+func (c *Consensus) Node() (node.Self, error) {
+	self := node.Self{Info: node.Info{
 		ID:    c.nodeID,
 		URL:   c.publicURL,
 		State: c.node.Current(),
-	}, nil
+	}}
+	if raftNode := c.node.RaftNode(); raftNode != nil {
+		self.AppliedIndex = raftNode.Status().Applied
+	}
+	return self, nil
 }
 
 // Bootstrap starts a new Raft group with this node as its only member, and blocks until this node is its leader (bootstrap is completed)
