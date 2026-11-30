@@ -18,9 +18,11 @@ enum NodeState {
     NODE_STATE_REMOVED = 3;
 }
 
-// NodeInfo describes a DSS node in a Raft group. It is what the DSS nodes exchange on the Raft listener.
+// NodeInfo is how a DSS node describes itself in a Raft group. It is what the DSS nodes exchange on the Raft listener.
 message NodeInfo {
     uint64 id = 1;
     string url = 2;
     NodeState state = 3;
+    // applied_index is the index of the last entry applied by the node.
+    uint64 applied_index = 4;
 }
