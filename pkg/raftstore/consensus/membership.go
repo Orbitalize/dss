@@ -29,8 +29,9 @@ type Membership struct {
 
 // member describes a member of the group.
 type member struct {
-	URL     string
-	Learner bool
+	URL         string
+	Learner     bool
+	AutoPromote bool
 }
 
 // memberMap maps the ID of members of the group to their membership properties.
@@ -39,7 +40,7 @@ type memberMap map[uint64]member
 func (m memberMap) toProto() map[uint64]*proposalpb.Member {
 	result := make(map[uint64]*proposalpb.Member, len(m))
 	for id, mem := range m {
-		result[id] = &proposalpb.Member{PeerUrl: mem.URL, Learner: mem.Learner}
+		result[id] = &proposalpb.Member{PeerUrl: mem.URL, Learner: mem.Learner, AutoPromote: mem.AutoPromote}
 	}
 	return result
 }
@@ -47,7 +48,7 @@ func (m memberMap) toProto() map[uint64]*proposalpb.Member {
 func (m *memberMap) fromProto(pb map[uint64]*proposalpb.Member) {
 	result := make(memberMap, len(pb))
 	for id, mem := range pb {
-		result[id] = member{URL: mem.GetPeerUrl(), Learner: mem.GetLearner()}
+		result[id] = member{URL: mem.GetPeerUrl(), Learner: mem.GetLearner(), AutoPromote: mem.GetAutoPromote()}
 	}
 	*m = result
 }
@@ -91,7 +92,7 @@ func (m *membership) nodes() map[uint64]node.Info {
 
 	nodes := make(map[uint64]node.Info, len(m.members)+len(m.removed))
 	for id, mem := range m.members {
-		nodes[id] = node.Info{ID: id, URL: mem.URL, State: node.Member, Learner: mem.Learner}
+		nodes[id] = node.Info{ID: id, URL: mem.URL, State: node.Member, Learner: mem.Learner, AutoPromote: mem.AutoPromote}
 	}
 	for id, mem := range m.removed {
 		nodes[id] = node.Info{ID: id, URL: mem.URL, State: node.Removed}
@@ -116,12 +117,13 @@ func (m *membership) addNode(nodeID uint64, mem member) {
 	}
 }
 
-// setLearner sets whether member nodeID is a learner or a voter.
+// setLearner sets whether member nodeID is a learner or a voter, and clears its AutoPromote.
 func (m *membership) setLearner(nodeID uint64, learner bool) {
 	m.Lock()
 	defer m.Unlock()
 	mem := m.members[nodeID]
 	mem.Learner = learner
+	mem.AutoPromote = false
 	m.members[nodeID] = mem
 }
 
@@ -173,12 +175,13 @@ func (m *membership) restore(members map[uint64]member, removed map[uint64]membe
 
 // validateConfChange checks that applying change keeps the membership valid.
 // A change adding an existing member promotes or demotes it, as in raft. A change adding a new ID adds it, at nodeURL.
+// autoPromote is only allowed when adding a new learner.
 // NB: This method must remain deterministic as it is called by every node when the change is applied.
 // It uses members and not the ConfState, which can be more recent than the members after restoring
 // a snapshot received from the leader (see updateSnapshotConfState).
 // A rejected change is reported as a dsserr.BadRequest error, or a dsserr.AlreadyExists error if the URL of the node
 // is already used by a member.
-func (m *membership) validateConfChange(change *raftpb.ConfChangeSingle, nodeURL string) error {
+func (m *membership) validateConfChange(change *raftpb.ConfChangeSingle, nodeURL string, autoPromote bool) error {
 	m.RLock()
 	defer m.RUnlock()
 
@@ -198,6 +201,9 @@ func (m *membership) validateConfChange(change *raftpb.ConfChangeSingle, nodeURL
 	}
 
 	existing, isMember := m.members[change.GetNodeId()]
+	if autoPromote && (isMember || change.GetType() != raftpb.ConfChangeAddLearnerNode) {
+		return stacktrace.NewErrorWithCode(dsserr.BadRequest, "auto promotion of node %d is only allowed when adding it as a learner", change.GetNodeId())
+	}
 	switch change.GetType() {
 	case raftpb.ConfChangeAddNode, raftpb.ConfChangeAddLearnerNode:
 		learner := change.GetType() == raftpb.ConfChangeAddLearnerNode
