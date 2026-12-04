@@ -157,6 +157,7 @@ func (c *Consensus) startNode(newNode func() raft.Node) (bool, node.State) {
 	started, state := c.node.Start(newNode)
 	if started {
 		c.consumer.startRaftUpdatesConsumer()
+		go c.autoPromote()
 	}
 	return started, state
 }
