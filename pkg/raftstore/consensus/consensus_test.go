@@ -373,6 +373,41 @@ func TestConsensusLearnerPromotionAndDemotion(t *testing.T) {
 	assert.Equal(t, dsserr.PreconditionFailed, stacktrace.GetCode(err))
 }
 
+func TestConsensusUpdateNodeURL(t *testing.T) {
+	nodes := startTestCluster(t, 3, defaultTestSnapshotInterval)
+	n1, n2, n3 := nodes[0], nodes[1], nodes[2]
+	n2Info, err := n2.consensus.Node()
+	require.NoError(t, err)
+	n3Info, err := n3.consensus.Node()
+	require.NoError(t, err)
+
+	// The node restarts on a new URL with its data directory, so it keeps its ID.
+	require.NoError(t, n3.shutdown(t.Context()))
+	l, newURL := startTestListener(t)
+	moved := openTestNodeOnListener(t, l, newURL, n3.dataDir, defaultTestSnapshotInterval)
+	moved.waitReady(t)
+
+	// Only the node at the new URL can take it, and only under its own ID.
+	err = n1.consensus.UpdateNode(t.Context(), n2Info.ID, newURL)
+	assert.Equal(t, dsserr.BadRequest, stacktrace.GetCode(err))
+	err = n1.consensus.UpdateNode(t.Context(), n3Info.ID, "http://127.0.0.1:1")
+	assert.Equal(t, dsserr.Unavailable, stacktrace.GetCode(err))
+
+	require.NoError(t, n1.consensus.UpdateNode(t.Context(), n3Info.ID, newURL))
+	require.Eventually(t, func() bool {
+		for _, n := range []*testNode{n1, n2, moved} {
+			members, err := n.consensus.Members()
+			if err != nil || members.Nodes[n3Info.ID].URL != newURL {
+				return false
+			}
+		}
+		return true
+	}, testReadyTimeout, testPollInterval)
+
+	n1.put(t, "after-update", "ok")
+	assert.Equal(t, "ok", moved.readAll(t)["after-update"])
+}
+
 func TestConsensusLearnerAutoPromotion(t *testing.T) {
 	nodes := []*testNode{
 		startTestNode(t, t.TempDir(), defaultTestSnapshotInterval),

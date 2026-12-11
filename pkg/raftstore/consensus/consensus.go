@@ -384,6 +384,32 @@ func (c *Consensus) Demote(ctx context.Context, nodeID uint64) error {
 	return c.proposeConfChange(ctx, &raftpb.ConfChangeSingle{Type: raftpb.ConfChangeAddLearnerNode.Enum(), NodeId: new(nodeID)}, confChangeContext{})
 }
 
+// UpdateNode proposes replacing the URL of member nodeID with peerURL. The node must already run at peerURL.
+// It blocks until the change is applied or ctx is cancelled.
+// It returns a dsserr.Unavailable error if the node cannot be reached at peerURL, a dsserr.BadRequest error if the node
+// at peerURL is not member nodeID, a dsserr.AlreadyExists error if peerURL is already used by another member, and a
+// dsserr.PreconditionFailed error if this node is not a member of the group.
+func (c *Consensus) UpdateNode(ctx context.Context, nodeID uint64, peerURL string) error {
+	peer, err := c.transport.FetchPeer(ctx, peerURL)
+	if stacktrace.GetCode(err) == dsserr.Unavailable {
+		return stacktrace.PropagateWithCode(err, dsserr.Unavailable, "failed to reach node %d at %s: restart it with its new URL first", nodeID, peerURL)
+	}
+	if err != nil {
+		return stacktrace.Propagate(err, "failed to fetch node at %s", peerURL)
+	}
+	if peer.URL != peerURL {
+		return stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s describes itself as being at %s", peerURL, peer.URL)
+	}
+	if peer.ID != nodeID {
+		return stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s is node %d, not node %d", peerURL, peer.ID, nodeID)
+	}
+	if peer.State != node.Member {
+		return stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s is %s, only a member can be updated", peerURL, peer.State)
+	}
+
+	return c.proposeConfChange(ctx, &raftpb.ConfChangeSingle{Type: raftpb.ConfChangeUpdateNode.Enum(), NodeId: new(nodeID)}, confChangeContext{URL: peerURL})
+}
+
 // RemoveNode proposes removing nodeID from the Raft group. Its ID is retired and can never be reused.
 // It blocks until the change is applied or ctx is cancelled.
 // It returns a dsserr.PreconditionFailed error if this node is not a member of the group.
