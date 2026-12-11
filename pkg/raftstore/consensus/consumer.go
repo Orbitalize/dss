@@ -38,9 +38,10 @@ type confChangeContext struct {
 // consumer drives the Raft Ready loop and applies committed entries and snapshots
 // to local storage, membership, and the application state machine.
 type consumer struct {
-	logger *zap.Logger
-	nodeID uint64
-	node   *node.NodeState
+	logger  *zap.Logger
+	nodeID  uint64
+	nodeURL string
+	node    *node.NodeState
 
 	tickInterval     time.Duration
 	snapshotInterval uint64
@@ -69,6 +70,7 @@ type consumer struct {
 func newConsumer(
 	logger *zap.Logger,
 	nodeID uint64,
+	nodeURL string,
 	node *node.NodeState,
 	tickInterval time.Duration,
 	snapshotInterval uint64,
@@ -86,6 +88,7 @@ func newConsumer(
 	c := &consumer{
 		logger:           logger,
 		nodeID:           nodeID,
+		nodeURL:          nodeURL,
 		node:             node,
 		tickInterval:     tickInterval,
 		snapshotInterval: snapshotInterval,
@@ -118,6 +121,7 @@ func newConsumer(
 		if err != nil {
 			return nil, stacktrace.Propagate(err, "failed to restore membership")
 		}
+		c.checkURL()
 		commitC <- proposal.EntryCommit{Snapshot: initSnapshot.AppSnapshot}
 	}
 
@@ -203,6 +207,7 @@ func (c *consumer) startRaftUpdatesConsumer() {
 						c.logger.Error("failed to restore membership", zap.Error(err))
 						return
 					}
+					c.checkURL()
 					c.commitC <- proposal.EntryCommit{Snapshot: env.AppSnapshot}
 
 					c.confState = raftUpdate.Snapshot.GetMetadata().GetConfState()
@@ -349,6 +354,9 @@ func (c *consumer) applyConfigChange(data []byte) error {
 			return stacktrace.Propagate(err, "failed to unmarshal context of config change adding node %d", cc.GetNodeId())
 		}
 		c.membership.AddNode(cc.GetNodeId(), membership.Member{URL: pbCtx.GetPeerUrl()})
+		if cc.GetNodeId() == c.nodeID {
+			c.checkURL()
+		}
 	}
 	return nil
 }
@@ -401,6 +409,9 @@ func (c *consumer) applyConfigChangeV2(data []byte) error {
 		c.membership.RemoveNode(change.GetNodeId())
 		selfRemoved = change.GetNodeId() == c.nodeID
 	}
+	if change.GetNodeId() == c.nodeID {
+		c.checkURL()
+	}
 
 	c.logger.Info("applied config change", zap.String("id", cctx.ID), zap.Stringer("type", change.GetType()), zap.Uint64("nodeID", change.GetNodeId()))
 	c.tracker.Untrack(cctx.ID, proposal.Result{})
@@ -409,6 +420,15 @@ func (c *consumer) applyConfigChangeV2(data []byte) error {
 		return errSelfRemoved
 	}
 	return nil
+}
+
+// checkURL logs an error if the URL of this node recorded in the membership differs from its --raft_peer_url, e.g. after
+// a restart on a new URL. Until the URL of this node is updated in the group, its peers send snapshots to the recorded URL.
+func (c *consumer) checkURL() {
+	if self, ok := c.membership.Member(c.nodeID); ok && self.URL != c.nodeURL {
+		c.logger.Error("the URL of this node recorded in the Raft group differs from --raft_peer_url: update the URL of this node in the group",
+			zap.String("recordedURL", self.URL), zap.String("raftPeerURL", c.nodeURL))
+	}
 }
 
 // updateSnapshotConfState replaces the ConfState of the snapshots sent to followers with the current one.

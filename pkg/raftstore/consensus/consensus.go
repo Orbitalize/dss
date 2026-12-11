@@ -127,6 +127,7 @@ func newConsensus(ctx context.Context, logger *zap.Logger, connectParams params.
 	consensus.consumer, err = newConsumer(
 		consensus.logger,
 		nodeID,
+		consensus.publicURL,
 		consensus.node,
 		connectParams.TickInterval,
 		connectParams.SnapshotIntervalEntries,
