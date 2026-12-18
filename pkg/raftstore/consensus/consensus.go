@@ -392,7 +392,7 @@ func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOpt
 	}
 	change := &raftpb.ConfChangeSingle{Type: changeType.Enum(), NodeId: new(peer.ID)}
 	// An invalid change is rejected before probing the nodes.
-	if err := c.membership.ValidateConfChange(change, peerURL, opts.AutoPromote, replaces); err != nil {
+	if err := c.membership.ValidateConfChange(change, peerURL, opts.AutoPromote, replaces, nil); err != nil {
 		return node.Info{}, nil, err
 	}
 
@@ -402,7 +402,7 @@ func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOpt
 		return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.Unavailable, "the node at %s and the members do not all reach each other: %s", peerURL, strings.Join(failures, "; "))
 	}
 
-	err = c.proposeConfChange(ctx, change, confChangeContext{URL: peerURL, AutoPromote: opts.AutoPromote, Replaces: replaces})
+	err = c.proposeConfChange(ctx, change, confChangeContext{URL: peerURL, AutoPromote: opts.AutoPromote, Replaces: replaces, MembersHash: members.Hash()})
 	if err != nil {
 		return node.Info{}, nil, err
 	}
@@ -603,14 +603,14 @@ func (c *Consensus) proposeConfChange(ctx context.Context, change *raftpb.ConfCh
 		return stacktrace.PropagateWithCode(err, dsserr.PreconditionFailed, "only a member of the Raft group can change its membership")
 	}
 
-	err = c.membership.ValidateConfChange(change, cctx.URL, cctx.AutoPromote, cctx.Replaces)
+	err = c.membership.ValidateConfChange(change, cctx.URL, cctx.AutoPromote, cctx.Replaces, cctx.MembersHash)
 	if err != nil {
 		return err
 	}
 
 	cctx.ID = uuid.New().String()
 
-	ctxBuf, err := proto.Marshal(&proposalpb.ConfChangeContext{Id: cctx.ID, PeerUrl: cctx.URL, AutoPromote: cctx.AutoPromote, Replaces: cctx.Replaces})
+	ctxBuf, err := proto.Marshal(&proposalpb.ConfChangeContext{Id: cctx.ID, PeerUrl: cctx.URL, AutoPromote: cctx.AutoPromote, Replaces: cctx.Replaces, MembersHash: cctx.MembersHash})
 	if err != nil {
 		return stacktrace.Propagate(err, "failed to marshal config change context")
 	}

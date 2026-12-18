@@ -38,7 +38,7 @@ func (c *Consensus) startReplace(ctx context.Context, logger *zap.Logger) {
 				}
 
 				removal := &raftpb.ConfChangeSingle{Type: raftpb.ConfChangeRemoveNode.Enum(), NodeId: new(self.Replaces)}
-				if err := c.membership.ValidateConfChange(removal, "", false, 0); err != nil {
+				if err := c.membership.ValidateConfChange(removal, "", false, 0, nil); err != nil {
 					if !waiting {
 						waiting = true
 						logger.Info("waiting to remove the replaced member", zap.Uint64("replacedID", self.Replaces), zap.Error(err))

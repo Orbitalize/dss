@@ -32,7 +32,9 @@ func TestValidateConfChange(t *testing.T) {
 		url         string
 		autoPromote bool
 		replaces    uint64
-		voters      []uint64
+		// checkedVoters are the voters whose hash is passed as membersHash, none if nil.
+		checkedVoters []uint64
+		voters        []uint64
 		learners    []uint64
 		wantErr     bool
 		wantCode    stacktrace.ErrorCode
@@ -71,6 +73,8 @@ func TestValidateConfChange(t *testing.T) {
 		{name: "add replacing a removed node", change: add(6), url: "http://node5:9011", replaces: 5, voters: voters, wantErr: true},
 		{name: "promote replacing a member", change: add(6), replaces: 2, voters: voters, learners: []uint64{6}, wantErr: true},
 		{name: "remove replacing a member", change: remove(4), replaces: 2, voters: voters, wantErr: true},
+		{name: "add checked against the members", change: add(6), url: node6, checkedVoters: voters, voters: voters},
+		{name: "add checked against other members", change: add(6), url: node6, checkedVoters: []uint64{1, 2, 3}, voters: voters, wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -82,8 +86,16 @@ func TestValidateConfChange(t *testing.T) {
 			for _, id := range tt.learners {
 				members[id] = Member{URL: fmt.Sprintf("http://node%d:9011", id), Learner: true}
 			}
+			var membersHash []byte
+			if tt.checkedVoters != nil {
+				checked := Members{}
+				for _, id := range tt.checkedVoters {
+					checked[id] = Member{URL: fmt.Sprintf("http://node%d:9011", id)}
+				}
+				membersHash = checked.Hash()
+			}
 			m := &Membership{members: members, removed: removed}
-			err := m.ValidateConfChange(tt.change, tt.url, tt.autoPromote, tt.replaces)
+			err := m.ValidateConfChange(tt.change, tt.url, tt.autoPromote, tt.replaces, membersHash)
 			if !tt.wantErr {
 				require.NoError(t, err)
 				return
