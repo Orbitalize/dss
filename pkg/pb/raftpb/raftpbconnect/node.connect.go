@@ -35,12 +35,16 @@ const (
 const (
 	// PeerServiceDescribeProcedure is the fully-qualified name of the PeerService's Describe RPC.
 	PeerServiceDescribeProcedure = "/dss.raftstore.consensus.PeerService/Describe"
+	// PeerServiceContactProcedure is the fully-qualified name of the PeerService's Contact RPC.
+	PeerServiceContactProcedure = "/dss.raftstore.consensus.PeerService/Contact"
 )
 
 // PeerServiceClient is a client for the dss.raftstore.consensus.PeerService service.
 type PeerServiceClient interface {
 	// Describe returns the description of this node in the group.
 	Describe(context.Context, *connect.Request[raftpb.DescribeRequest]) (*connect.Response[raftpb.NodeInfo], error)
+	// Contact probes other nodes of the group on their Raft listener, before a node is added.
+	Contact(context.Context, *connect.Request[raftpb.ContactRequest]) (*connect.Response[raftpb.ContactResponse], error)
 }
 
 // NewPeerServiceClient constructs a client for the dss.raftstore.consensus.PeerService service. By
@@ -60,12 +64,19 @@ func NewPeerServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(peerServiceMethods.ByName("Describe")),
 			connect.WithClientOptions(opts...),
 		),
+		contact: connect.NewClient[raftpb.ContactRequest, raftpb.ContactResponse](
+			httpClient,
+			baseURL+PeerServiceContactProcedure,
+			connect.WithSchema(peerServiceMethods.ByName("Contact")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // peerServiceClient implements PeerServiceClient.
 type peerServiceClient struct {
 	describe *connect.Client[raftpb.DescribeRequest, raftpb.NodeInfo]
+	contact  *connect.Client[raftpb.ContactRequest, raftpb.ContactResponse]
 }
 
 // Describe calls dss.raftstore.consensus.PeerService.Describe.
@@ -73,10 +84,17 @@ func (c *peerServiceClient) Describe(ctx context.Context, req *connect.Request[r
 	return c.describe.CallUnary(ctx, req)
 }
 
+// Contact calls dss.raftstore.consensus.PeerService.Contact.
+func (c *peerServiceClient) Contact(ctx context.Context, req *connect.Request[raftpb.ContactRequest]) (*connect.Response[raftpb.ContactResponse], error) {
+	return c.contact.CallUnary(ctx, req)
+}
+
 // PeerServiceHandler is an implementation of the dss.raftstore.consensus.PeerService service.
 type PeerServiceHandler interface {
 	// Describe returns the description of this node in the group.
 	Describe(context.Context, *connect.Request[raftpb.DescribeRequest]) (*connect.Response[raftpb.NodeInfo], error)
+	// Contact probes other nodes of the group on their Raft listener, before a node is added.
+	Contact(context.Context, *connect.Request[raftpb.ContactRequest]) (*connect.Response[raftpb.ContactResponse], error)
 }
 
 // NewPeerServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -92,10 +110,18 @@ func NewPeerServiceHandler(svc PeerServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(peerServiceMethods.ByName("Describe")),
 		connect.WithHandlerOptions(opts...),
 	)
+	peerServiceContactHandler := connect.NewUnaryHandler(
+		PeerServiceContactProcedure,
+		svc.Contact,
+		connect.WithSchema(peerServiceMethods.ByName("Contact")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dss.raftstore.consensus.PeerService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PeerServiceDescribeProcedure:
 			peerServiceDescribeHandler.ServeHTTP(w, r)
+		case PeerServiceContactProcedure:
+			peerServiceContactHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -107,4 +133,8 @@ type UnimplementedPeerServiceHandler struct{}
 
 func (UnimplementedPeerServiceHandler) Describe(context.Context, *connect.Request[raftpb.DescribeRequest]) (*connect.Response[raftpb.NodeInfo], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dss.raftstore.consensus.PeerService.Describe is not implemented"))
+}
+
+func (UnimplementedPeerServiceHandler) Contact(context.Context, *connect.Request[raftpb.ContactRequest]) (*connect.Response[raftpb.ContactResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dss.raftstore.consensus.PeerService.Contact is not implemented"))
 }
