@@ -190,6 +190,98 @@ func (x *NodeInfo) GetAppliedIndex() uint64 {
 	return 0
 }
 
+// ContactRequest asks a node to probe other nodes of its Raft group on their Raft listener, before a node is added.
+type ContactRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// targets maps the ID of every node to probe to its URL.
+	Targets       map[uint64]string `protobuf:"bytes,1,rep,name=targets,proto3" json:"targets,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContactRequest) Reset() {
+	*x = ContactRequest{}
+	mi := &file_node_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContactRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContactRequest) ProtoMessage() {}
+
+func (x *ContactRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContactRequest.ProtoReflect.Descriptor instead.
+func (*ContactRequest) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ContactRequest) GetTargets() map[uint64]string {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
+// ContactResponse reports the probes of a ContactRequest.
+type ContactResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// failures maps the ID of every target that could not be probed to the reason.
+	Failures      map[uint64]string `protobuf:"bytes,1,rep,name=failures,proto3" json:"failures,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContactResponse) Reset() {
+	*x = ContactResponse{}
+	mi := &file_node_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContactResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContactResponse) ProtoMessage() {}
+
+func (x *ContactResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContactResponse.ProtoReflect.Descriptor instead.
+func (*ContactResponse) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ContactResponse) GetFailures() map[uint64]string {
+	if x != nil {
+		return x.Failures
+	}
+	return nil
+}
+
 var File_node_proto protoreflect.FileDescriptor
 
 const file_node_proto_rawDesc = "" +
@@ -202,7 +294,17 @@ const file_node_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x128\n" +
 	"\x05state\x18\x03 \x01(\x0e2\".dss.raftstore.consensus.NodeStateR\x05state\x12#\n" +
-	"\rapplied_index\x18\x04 \x01(\x04R\fappliedIndex*n\n" +
+	"\rapplied_index\x18\x04 \x01(\x04R\fappliedIndex\"\x9c\x01\n" +
+	"\x0eContactRequest\x12N\n" +
+	"\atargets\x18\x01 \x03(\v24.dss.raftstore.consensus.ContactRequest.TargetsEntryR\atargets\x1a:\n" +
+	"\fTargetsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa2\x01\n" +
+	"\x0fContactResponse\x12R\n" +
+	"\bfailures\x18\x01 \x03(\v26.dss.raftstore.consensus.ContactResponse.FailuresEntryR\bfailures\x1a;\n" +
+	"\rFailuresEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*n\n" +
 	"\tNodeState\x12\x1a\n" +
 	"\x16NODE_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12NODE_STATE_WAITING\x10\x01\x12\x15\n" +
@@ -222,19 +324,25 @@ func file_node_proto_rawDescGZIP() []byte {
 }
 
 var file_node_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_node_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_node_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_node_proto_goTypes = []any{
-	(NodeState)(0),   // 0: dss.raftstore.consensus.NodeState
-	(*Identity)(nil), // 1: dss.raftstore.consensus.Identity
-	(*NodeInfo)(nil), // 2: dss.raftstore.consensus.NodeInfo
+	(NodeState)(0),          // 0: dss.raftstore.consensus.NodeState
+	(*Identity)(nil),        // 1: dss.raftstore.consensus.Identity
+	(*NodeInfo)(nil),        // 2: dss.raftstore.consensus.NodeInfo
+	(*ContactRequest)(nil),  // 3: dss.raftstore.consensus.ContactRequest
+	(*ContactResponse)(nil), // 4: dss.raftstore.consensus.ContactResponse
+	nil,                     // 5: dss.raftstore.consensus.ContactRequest.TargetsEntry
+	nil,                     // 6: dss.raftstore.consensus.ContactResponse.FailuresEntry
 }
 var file_node_proto_depIdxs = []int32{
 	0, // 0: dss.raftstore.consensus.NodeInfo.state:type_name -> dss.raftstore.consensus.NodeState
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: dss.raftstore.consensus.ContactRequest.targets:type_name -> dss.raftstore.consensus.ContactRequest.TargetsEntry
+	6, // 2: dss.raftstore.consensus.ContactResponse.failures:type_name -> dss.raftstore.consensus.ContactResponse.FailuresEntry
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_node_proto_init() }
@@ -248,7 +356,7 @@ func file_node_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_node_proto_rawDesc), len(file_node_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   2,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

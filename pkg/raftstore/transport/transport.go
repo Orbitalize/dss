@@ -94,6 +94,12 @@ func (t *Transport) FetchPeer(ctx context.Context, peerURL string) (node.Self, e
 	return t.endpoint.fetch(ctx, peerURL)
 }
 
+// Contact asks the node at peerURL to probe targets, which maps node IDs to URLs, and returns the reason of every
+// target it could not probe.
+func (t *Transport) Contact(ctx context.Context, peerURL string, targets map[uint64]string) (map[uint64]string, error) {
+	return t.endpoint.contact(ctx, peerURL, targets)
+}
+
 func (t *Transport) ClusterID() uint64 {
 	return uint64(t.transport.ClusterID)
 }
