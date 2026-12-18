@@ -29,8 +29,20 @@ message NodeInfo {
 
 message DescribeRequest {}
 
+message ContactRequest {
+    // targets maps the ID of every node to probe to its URL.
+    map<uint64, string> targets = 1;
+}
+
+message ContactResponse {
+    // failures maps the ID of every target that could not be probed to the reason.
+    map<uint64, string> failures = 1;
+}
+
 // PeerService is served by every DSS node on its Raft listener to the other nodes.
 service PeerService {
     // Describe returns the description of this node in the group.
     rpc Describe(DescribeRequest) returns (NodeInfo);
+    // Contact probes other nodes of the group on their Raft listener, before a node is added.
+    rpc Contact(ContactRequest) returns (ContactResponse);
 }
