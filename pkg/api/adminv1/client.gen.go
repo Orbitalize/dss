@@ -163,7 +163,7 @@ func (c *Client) CreateRaftGroupMember(ctx context.Context, groupName RaftGroupN
 
 	switch resp.StatusCode {
 	case 200:
-		response.Response200 = new(RaftNode)
+		response.Response200 = new(CreatedRaftGroupMember)
 		err = json.NewDecoder(resp.Body).Decode(response.Response200)
 	case 400:
 		response.Response400 = new(ErrorResponse)

@@ -360,7 +360,8 @@ node to add must:
 * have its participant's CA in the CA bundle of every member of the pool,
   otherwise the TLS handshake between the members and the node fails
   (see [certificates](#certificates));
-* be reachable by the members at its `--raft_peer_url` (its `ENDPOINT`);
+* be reachable by the members at its `--raft_peer_url` (its `ENDPOINT`), and
+  reach every member at theirs;
 * use a URL that is not already used by another member of the pool.
 
 ```shell
@@ -373,6 +374,14 @@ dssctl raft add --url https://<ENDPOINT> --auto-promote
 The member reads the ID of the node to add from the node itself, on its Raft
 listener; the node then learns the configuration and the data of the group
 from the leader.  The command returns once the change is adopted by the group.
+
+Before adding the node, the member checks that the node and every member reach
+each other on their Raft listeners, in both directions, with mutual TLS.  If
+any of them cannot, the addition is rejected and the command lists every pair
+of nodes that failed, e.g. because of a CA missing from a CA bundle or a
+firewall rule missing at one participant: fix them and run the command again.
+If a member is down and cannot be fixed first, add `--force` to add the node
+anyway; the failures are then printed after the added node.
 
 The node is added as a learner, which does not count in the quorum of the
 group, so that it cannot slow down or block the group while it receives the

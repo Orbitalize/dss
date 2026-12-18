@@ -99,10 +99,11 @@ func (s *Server) CreateRaftGroupMember(ctx context.Context, req *restapi.CreateR
 			Message: dsserr.Handle(ctx, stacktrace.PropagateWithCode(req.BodyParseError, dsserr.BadRequest, "Malformed params"))}}
 	}
 
-	added, err := group.AddNode(ctx, req.Body.Url, consensus.AddNodeOptions{
+	added, checkFailures, err := group.AddNode(ctx, req.Body.Url, consensus.AddNodeOptions{
 		Learner:     req.Body.Learner == nil || *req.Body.Learner,
 		AutoPromote: req.Body.AutoPromote != nil && *req.Body.AutoPromote,
 		Replace:     req.Body.Replace != nil && *req.Body.Replace,
+		Force:       req.Body.Force != nil && *req.Body.Force,
 	})
 	if err != nil {
 		err = stacktrace.Propagate(err, "Could not add node %s to the %s raft group", req.Body.Url, req.GroupName)
@@ -115,7 +116,7 @@ func (s *Server) CreateRaftGroupMember(ctx context.Context, req *restapi.CreateR
 		// PreconditionFailed: this node is not a member of the group.
 		case dsserr.PreconditionFailed:
 			return restapi.CreateRaftGroupMemberResponseSet{Response412: errResp}
-		// Unavailable: the node cannot be reached.
+		// Unavailable: the node cannot be reached, or the node and the members do not all reach each other.
 		case dsserr.Unavailable:
 			return restapi.CreateRaftGroupMemberResponseSet{Response503: errResp}
 		default:
@@ -124,8 +125,12 @@ func (s *Server) CreateRaftGroupMember(ctx context.Context, req *restapi.CreateR
 		}
 	}
 
-	s.Logger.Info("added node to raft group", zap.String("group", string(req.GroupName)), zap.Uint64("nodeID", added.ID), zap.String("url", added.URL))
-	return restapi.CreateRaftGroupMemberResponseSet{Response200: toRaftNode(added)}
+	s.Logger.Info("added node to raft group", zap.String("group", string(req.GroupName)), zap.Uint64("nodeID", added.ID), zap.String("url", added.URL), zap.Strings("checkFailures", checkFailures))
+	result := &restapi.CreatedRaftGroupMember{Node: *toRaftNode(added)}
+	if len(checkFailures) > 0 {
+		result.CheckFailures = &checkFailures
+	}
+	return restapi.CreateRaftGroupMemberResponseSet{Response200: result}
 }
 
 func (s *Server) DeleteRaftGroupMember(ctx context.Context, req *restapi.DeleteRaftGroupMemberRequest) restapi.DeleteRaftGroupMemberResponseSet {

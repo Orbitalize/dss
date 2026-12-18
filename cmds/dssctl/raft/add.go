@@ -2,6 +2,7 @@ package raft
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/interuss/dss/cmds/dssctl/raft/raftgroup"
 	restapi "github.com/interuss/dss/pkg/api/adminv1"
@@ -24,7 +25,11 @@ counts in the quorum as soon as it is added.
 
 With --replace, the node replaces the member at --url, typically after it lost its data directory and restarted with a
 new ID. The node is added with the requested role, and removes the replaced member itself once the group keeps at least
-3 voters without it, e.g. once the node is promoted.`,
+3 voters without it, e.g. once the node is promoted.
+
+Before adding the node, the DSS node checks that the node and every member reach each other through their Raft
+listeners, in both directions, and rejects the addition otherwise. With --force, e.g. while a member is down, the node
+is added anyway and the failures are printed.`,
 		RunE: add,
 	}
 
@@ -32,6 +37,7 @@ new ID. The node is added with the requested role, and removes the replaced memb
 	addVoter       bool
 	addAutoPromote bool
 	addReplace     bool
+	addForce       bool
 )
 
 func init() {
@@ -39,6 +45,7 @@ func init() {
 	addCmd.Flags().BoolVar(&addVoter, "voter", false, "Add the node as a voter rather than as a learner")
 	addCmd.Flags().BoolVar(&addAutoPromote, "auto-promote", false, "Add the node as a learner which promotes itself to voter once caught up")
 	addCmd.Flags().BoolVar(&addReplace, "replace", false, "Replace the member at --url, whose node lost its data directory")
+	addCmd.Flags().BoolVar(&addForce, "force", false, "Add the node even if it and the members do not all reach each other")
 	cobra.CheckErr(addCmd.MarkFlagRequired("url"))
 	addCmd.MarkFlagsMutuallyExclusive("voter", "auto-promote")
 }
@@ -50,10 +57,14 @@ func add(cmd *cobra.Command, _ []string) error {
 	}
 
 	return raftgroup.ForEach(groups, func(g raftgroup.Group) (string, error) {
-		node, err := g.AddNode(cmd.Context(), restapi.CreateRaftGroupMemberParameters{Url: addURL, Learner: new(!addVoter), AutoPromote: &addAutoPromote, Replace: &addReplace})
+		added, err := g.AddNode(cmd.Context(), restapi.CreateRaftGroupMemberParameters{Url: addURL, Learner: new(!addVoter), AutoPromote: &addAutoPromote, Replace: &addReplace, Force: &addForce})
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("added node %s (%s) as %s", node.Id, node.Url, nodeRole(node)), nil
+		msg := fmt.Sprintf("added node %s (%s) as %s", added.Node.Id, added.Node.Url, nodeRole(&added.Node))
+		if added.CheckFailures != nil {
+			msg += fmt.Sprintf(", despite: %s", strings.Join(*added.CheckFailures, "; "))
+		}
+		return msg, nil
 	})
 }
