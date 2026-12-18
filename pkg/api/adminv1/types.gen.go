@@ -51,6 +51,17 @@ type CreateRaftGroupMemberParameters struct {
 
 	// Whether the node replaces the member of the group at the same URL, typically after the node lost its data directory and restarted with a new ID. The node is added with the requested role, and removes the replaced member once the group keeps at least 3 voters without it.
 	Replace *bool `json:"replace,omitempty"`
+
+	// Whether the node is added even if it and the members of the group do not all reach each other through their Raft listeners, e.g. while a member is down. The failures are then returned in `check_failures`.
+	Force *bool `json:"force,omitempty"`
+}
+
+// A DSS node added to a Raft group.
+type CreatedRaftGroupMember struct {
+	Node RaftNode `json:"node"`
+
+	// The pairs of nodes that could not reach each other before the node was added. Only reported when the addition was forced with `force`.
+	CheckFailures *[]string `json:"check_failures,omitempty"`
 }
 
 // Request to create a Raft group with this DSS node and the waiting nodes at `peers` as its initial members. Used for bootstrapping a new Raft group.

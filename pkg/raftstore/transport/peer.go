@@ -60,6 +60,7 @@ func newPeerEndpoint(logger *zap.Logger, clusterID types.ID, tlsInfo etcdtranspo
 func (e *peerEndpoint) handler(raftHandler http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+nodePath, e.serve)
+	mux.HandleFunc("POST "+contactPath, e.serveContact)
 	mux.Handle("/", raftHandler)
 	return mux
 }

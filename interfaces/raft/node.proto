@@ -26,3 +26,15 @@ message NodeInfo {
     // applied_index is the index of the last entry applied by the node.
     uint64 applied_index = 4;
 }
+
+// ContactRequest asks a node to probe other nodes of its Raft group on their Raft listener, before a node is added.
+message ContactRequest {
+    // targets maps the ID of every node to probe to its URL.
+    map<uint64, string> targets = 1;
+}
+
+// ContactResponse reports the probes of a ContactRequest.
+message ContactResponse {
+    // failures maps the ID of every target that could not be probed to the reason.
+    map<uint64, string> failures = 1;
+}

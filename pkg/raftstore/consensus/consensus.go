@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 	"uuid"
@@ -344,25 +345,29 @@ type AddNodeOptions struct {
 	// Replace makes the node replace the member at its URL, which it removes once the group keeps enough voters
 	// without it.
 	Replace bool
+	// Force adds the node even if the pre-join check fails.
+	Force bool
 }
 
 // AddNode proposes adding the node reachable by its peers at peerURL to the Raft group, as described by opts.
 // The ID of the node is read from the node itself, which must be waiting.
-// It blocks until the change is applied or ctx is cancelled, and returns the added node as a member of the group.
+// The node and every member must reach each other: see checkReachability.
+// It blocks until the change is applied or ctx is cancelled, and returns the added node as a member of the group, and
+// the failures of the pre-join check if forced.
 // It returns a dsserr.AlreadyExists error if the node is not waiting or does not run this group in this cluster, or
 // if peerURL is already used by another member without replace, a dsserr.BadRequest error if no member is at peerURL
-// with replace, a dsserr.Unavailable error if the node cannot be reached, and a dsserr.PreconditionFailed error if
-// this node is not a member of the group.
-func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOptions) (node.Info, error) {
+// with replace, a dsserr.Unavailable error if the node cannot be reached or the pre-join check fails without force,
+// and a dsserr.PreconditionFailed error if this node is not a member of the group.
+func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOptions) (node.Info, []string, error) {
 	peer, err := c.transport.FetchPeer(ctx, peerURL)
 	if err != nil {
-		return node.Info{}, stacktrace.Propagate(err, "failed to fetch node at %s", peerURL)
+		return node.Info{}, nil, stacktrace.Propagate(err, "failed to fetch node at %s", peerURL)
 	}
 	if peer.URL != peerURL {
-		return node.Info{}, stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s describes itself as being at %s", peerURL, peer.URL)
+		return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s describes itself as being at %s", peerURL, peer.URL)
 	}
 	if peer.State != node.Waiting {
-		return node.Info{}, stacktrace.NewErrorWithCode(dsserr.AlreadyExists, "the node at %s is %s, only a waiting node can be added", peerURL, peer.State)
+		return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.AlreadyExists, "the node at %s is %s, only a waiting node can be added", peerURL, peer.State)
 	}
 
 	var replaces uint64
@@ -370,13 +375,13 @@ func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOpt
 		ids := c.membership.MembersAt(peerURL)
 		switch {
 		case len(ids) == 0:
-			return node.Info{}, stacktrace.NewErrorWithCode(dsserr.BadRequest, "no member is at %s, there is nothing to replace", peerURL)
+			return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.BadRequest, "no member is at %s, there is nothing to replace", peerURL)
 		case len(ids) > 1:
-			return node.Info{}, stacktrace.NewErrorWithCode(dsserr.BadRequest, "members %v are at %s, a replacement is already in progress: remove the stale member by its ID first", ids, peerURL)
+			return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.BadRequest, "members %v are at %s, a replacement is already in progress: remove the stale member by its ID first", ids, peerURL)
 		}
 		id := ids[0]
 		if id == peer.ID {
-			return node.Info{}, stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s is member %d itself, there is nothing to replace", peerURL, id)
+			return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.BadRequest, "the node at %s is member %d itself, there is nothing to replace", peerURL, id)
 		}
 		replaces = id
 	}
@@ -385,11 +390,23 @@ func (c *Consensus) AddNode(ctx context.Context, peerURL string, opts AddNodeOpt
 	if opts.Learner {
 		changeType = raftpb.ConfChangeAddLearnerNode
 	}
-	err = c.proposeConfChange(ctx, &raftpb.ConfChangeSingle{Type: changeType.Enum(), NodeId: new(peer.ID)}, confChangeContext{URL: peerURL, AutoPromote: opts.AutoPromote, Replaces: replaces})
-	if err != nil {
-		return node.Info{}, err
+	change := &raftpb.ConfChangeSingle{Type: changeType.Enum(), NodeId: new(peer.ID)}
+	// An invalid change is rejected before probing the nodes.
+	if err := c.membership.ValidateConfChange(change, peerURL, opts.AutoPromote, replaces, nil); err != nil {
+		return node.Info{}, nil, err
 	}
-	return node.Info{ID: peer.ID, URL: peerURL, State: node.Member, Learner: opts.Learner, AutoPromote: opts.AutoPromote}, nil
+
+	members, _ := c.membership.Clone()
+	failures := c.checkReachability(ctx, peer.ID, peerURL, members, replaces)
+	if len(failures) > 0 && !opts.Force {
+		return node.Info{}, nil, stacktrace.NewErrorWithCode(dsserr.Unavailable, "the node at %s and the members do not all reach each other: %s", peerURL, strings.Join(failures, "; "))
+	}
+
+	err = c.proposeConfChange(ctx, change, confChangeContext{URL: peerURL, AutoPromote: opts.AutoPromote, Replaces: replaces, MembersHash: members.Hash()})
+	if err != nil {
+		return node.Info{}, nil, err
+	}
+	return node.Info{ID: peer.ID, URL: peerURL, State: node.Member, Learner: opts.Learner, AutoPromote: opts.AutoPromote}, failures, nil
 }
 
 // Promote proposes making the learner nodeID a voter of the Raft group. It does nothing if nodeID is already a voter.
@@ -586,14 +603,14 @@ func (c *Consensus) proposeConfChange(ctx context.Context, change *raftpb.ConfCh
 		return stacktrace.PropagateWithCode(err, dsserr.PreconditionFailed, "only a member of the Raft group can change its membership")
 	}
 
-	err = c.membership.ValidateConfChange(change, cctx.URL, cctx.AutoPromote, cctx.Replaces)
+	err = c.membership.ValidateConfChange(change, cctx.URL, cctx.AutoPromote, cctx.Replaces, cctx.MembersHash)
 	if err != nil {
 		return err
 	}
 
 	cctx.ID = uuid.New().String()
 
-	ctxBuf, err := proto.Marshal(&proposalpb.ConfChangeContext{Id: cctx.ID, PeerUrl: cctx.URL, AutoPromote: cctx.AutoPromote, Replaces: cctx.Replaces})
+	ctxBuf, err := proto.Marshal(&proposalpb.ConfChangeContext{Id: cctx.ID, PeerUrl: cctx.URL, AutoPromote: cctx.AutoPromote, Replaces: cctx.Replaces, MembersHash: cctx.MembersHash})
 	if err != nil {
 		return stacktrace.Propagate(err, "failed to marshal config change context")
 	}

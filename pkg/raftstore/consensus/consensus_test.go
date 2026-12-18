@@ -377,7 +377,7 @@ func TestConsensusLearnerPromotionAndDemotion(t *testing.T) {
 
 	// A node added as a learner serves reads and forwards writes.
 	n4 := startTestNode(t, t.TempDir(), defaultTestSnapshotInterval)
-	added, err := n1.consensus.AddNode(t.Context(), n4.url, AddNodeOptions{Learner: true})
+	added, _, err := n1.consensus.AddNode(t.Context(), n4.url, AddNodeOptions{Learner: true})
 	require.NoError(t, err)
 	assert.True(t, added.Learner)
 	n4.waitReady(t)
@@ -429,7 +429,7 @@ func TestConsensusLearnerAutoPromotion(t *testing.T) {
 	addLearner := func(autoPromote bool) node.Info {
 		t.Helper()
 		n := startTestNode(t, t.TempDir(), defaultTestSnapshotInterval)
-		added, err := n1.consensus.AddNode(t.Context(), n.url, AddNodeOptions{Learner: true, AutoPromote: autoPromote})
+		added, _, err := n1.consensus.AddNode(t.Context(), n.url, AddNodeOptions{Learner: true, AutoPromote: autoPromote})
 		require.NoError(t, err)
 		n.waitReady(t)
 		nodes = append(nodes, n)
@@ -469,11 +469,11 @@ func TestConsensusReplaceNode(t *testing.T) {
 	replacement := openTestNodeOnListener(t, l, peerURL, t.TempDir(), defaultTestSnapshotInterval)
 
 	// Without replace, the URL is already used by the old member.
-	_, err = n1.consensus.AddNode(t.Context(), peerURL, AddNodeOptions{Learner: true, AutoPromote: true})
+	_, _, err = n1.consensus.AddNode(t.Context(), peerURL, AddNodeOptions{Learner: true, AutoPromote: true})
 	assert.Equal(t, dsserr.AlreadyExists, stacktrace.GetCode(err))
 
 	// With replace, the node is promoted once caught up, then removes the old member.
-	added, err := n1.consensus.AddNode(t.Context(), peerURL, AddNodeOptions{Learner: true, AutoPromote: true, Replace: true})
+	added, _, err := n1.consensus.AddNode(t.Context(), peerURL, AddNodeOptions{Learner: true, AutoPromote: true, Replace: true})
 	require.NoError(t, err)
 	replacement.waitReady(t)
 	nodes := []*testNode{n1, n2, replacement}
@@ -490,6 +490,29 @@ func TestConsensusReplaceNode(t *testing.T) {
 
 	replacement.put(t, "after-replacement", "ok")
 	assert.Equal(t, map[string]string{"before-replacement": "ok", "after-replacement": "ok"}, n1.readAll(t))
+}
+
+func TestConsensusPreJoinCheck(t *testing.T) {
+	nodes := startTestCluster(t, 4, defaultTestSnapshotInterval)
+	n1, down := nodes[0], nodes[3]
+	downInfo, err := down.consensus.Node()
+	require.NoError(t, err)
+	require.NoError(t, down.shutdown(t.Context()))
+
+	// The joining node cannot reach the member that is down, and the latter cannot probe the joining node.
+	joining := startTestNode(t, t.TempDir(), defaultTestSnapshotInterval)
+	_, _, err = n1.consensus.AddNode(t.Context(), joining.url, AddNodeOptions{Learner: true})
+	assert.Equal(t, dsserr.Unavailable, stacktrace.GetCode(err))
+	assert.ErrorContains(t, err, down.url)
+
+	// Forced, the node is added and the failures are reported.
+	added, failures, err := n1.consensus.AddNode(t.Context(), joining.url, AddNodeOptions{Learner: true, Force: true})
+	require.NoError(t, err)
+	joining.waitReady(t)
+	requireRole(t, append(nodes[:3:3], joining), added.ID, true)
+	require.Len(t, failures, 2)
+	assert.Contains(t, failures[0], fmt.Sprintf("member %d", downInfo.ID))
+	assert.Contains(t, failures[1], fmt.Sprintf("member %d", downInfo.ID))
 }
 
 func TestConsensusProcessWhenStoppedOrRemoved(t *testing.T) {

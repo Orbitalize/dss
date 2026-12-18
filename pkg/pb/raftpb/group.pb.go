@@ -102,7 +102,10 @@ type ConfChangeContext struct {
 	// auto_promote is set when the node is added as a learner that promotes itself to voter once it has caught up.
 	AutoPromote bool `protobuf:"varint,3,opt,name=auto_promote,json=autoPromote,proto3" json:"auto_promote,omitempty"`
 	// replaces is the ID of the member at peer_url that the added node replaces, 0 if none.
-	Replaces      uint64 `protobuf:"varint,4,opt,name=replaces,proto3" json:"replaces,omitempty"`
+	Replaces uint64 `protobuf:"varint,4,opt,name=replaces,proto3" json:"replaces,omitempty"`
+	// members_hash is the hash of the members checked before adding the node, empty for other changes.
+	// The addition is rejected if the members changed since.
+	MembersHash   []byte `protobuf:"bytes,5,opt,name=members_hash,json=membersHash,proto3" json:"members_hash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -165,6 +168,13 @@ func (x *ConfChangeContext) GetReplaces() uint64 {
 	return 0
 }
 
+func (x *ConfChangeContext) GetMembersHash() []byte {
+	if x != nil {
+		return x.MembersHash
+	}
+	return nil
+}
+
 var File_group_proto protoreflect.FileDescriptor
 
 const file_group_proto_rawDesc = "" +
@@ -174,12 +184,13 @@ const file_group_proto_rawDesc = "" +
 	"\bpeer_url\x18\x01 \x01(\tR\apeerUrl\x12\x18\n" +
 	"\alearner\x18\x02 \x01(\bR\alearner\x12!\n" +
 	"\fauto_promote\x18\x03 \x01(\bR\vautoPromote\x12\x1a\n" +
-	"\breplaces\x18\x04 \x01(\x04R\breplaces\"}\n" +
+	"\breplaces\x18\x04 \x01(\x04R\breplaces\"\xa0\x01\n" +
 	"\x11ConfChangeContext\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bpeer_url\x18\x02 \x01(\tR\apeerUrl\x12!\n" +
 	"\fauto_promote\x18\x03 \x01(\bR\vautoPromote\x12\x1a\n" +
-	"\breplaces\x18\x04 \x01(\x04R\breplacesB'Z%github.com/interuss/dss/pkg/pb/raftpbb\x06proto3"
+	"\breplaces\x18\x04 \x01(\x04R\breplaces\x12!\n" +
+	"\fmembers_hash\x18\x05 \x01(\fR\vmembersHashB'Z%github.com/interuss/dss/pkg/pb/raftpbb\x06proto3"
 
 var (
 	file_group_proto_rawDescOnce sync.Once
