@@ -46,6 +46,8 @@ type confChangeContext struct {
 	Timestamp time.Time
 	// Replaces is the ID of the member at URL that the added node replaces, 0 if none.
 	Replaces uint64
+	// MembersHash is the hash of the members checked before adding the node, empty for other changes.
+	MembersHash []byte
 }
 
 // consumer drives the Raft Ready loop and applies committed entries and snapshots
@@ -480,7 +482,7 @@ func (c *consumer) applyConfigChangeV2(data []byte) error {
 		if err := proto.Unmarshal(cc.GetContext(), &pbCtx); err != nil {
 			return stacktrace.Propagate(err, "failed to unmarshal config change context")
 		}
-		cctx = confChangeContext{ID: pbCtx.GetId(), URL: pbCtx.GetPeerUrl(), AutoPromote: pbCtx.GetAutoPromote(), Timestamp: pbCtx.GetTimestamp().AsTime(), Replaces: pbCtx.GetReplaces()}
+		cctx = confChangeContext{ID: pbCtx.GetId(), URL: pbCtx.GetPeerUrl(), AutoPromote: pbCtx.GetAutoPromote(), Timestamp: pbCtx.GetTimestamp().AsTime(), Replaces: pbCtx.GetReplaces(), MembersHash: pbCtx.GetMembersHash()}
 	}
 
 	if c.skipProposal(cctx.ID, cctx.Timestamp) {
@@ -490,7 +492,7 @@ func (c *consumer) applyConfigChangeV2(data []byte) error {
 	if len(cc.GetChanges()) != 1 {
 		err = stacktrace.NewErrorWithCode(dsserr.BadRequest, "expected exactly one change, got %d", len(cc.GetChanges()))
 	} else {
-		err = c.membership.ValidateConfChange(cc.GetChanges()[0], cctx.URL, cctx.AutoPromote, cctx.Replaces)
+		err = c.membership.ValidateConfChange(cc.GetChanges()[0], cctx.URL, cctx.AutoPromote, cctx.Replaces, cctx.MembersHash)
 	}
 	if err != nil {
 		c.logger.Warn("rejecting config change", zap.String("id", cctx.ID), zap.Error(err))

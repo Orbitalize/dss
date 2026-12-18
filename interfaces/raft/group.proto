@@ -28,4 +28,7 @@ message ConfChangeContext {
     google.protobuf.Timestamp timestamp = 4;
     // replaces is the ID of the member at peer_url that the added node replaces, 0 if none.
     uint64 replaces = 5;
+    // members_hash is the hash of the members checked before adding the node, empty for other changes.
+    // The addition is rejected if the members changed since.
+    bytes members_hash = 6;
 }

@@ -6,15 +6,16 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+
+	"github.com/interuss/dss/pkg/raftstore/consensus/membership"
 )
 
-// checkReachability checks that the node nodeID at nodeURL and every member, except the member replaced by it,
+// checkReachability checks that the node nodeID at nodeURL and every member of members, except the member replaced by it,
 // reach each other through their Raft listeners. It returns the failures, empty if all reach each other.
 // This node reaching nodeID is already checked by fetching it. Then, concurrently:
 //   - nodeID probes every member, this node included;
 //   - every other member probes nodeID.
-func (c *Consensus) checkReachability(ctx context.Context, nodeID uint64, nodeURL string, replaces uint64) []ReachabilityFailure {
-	members, _ := c.membership.Clone()
+func (c *Consensus) checkReachability(ctx context.Context, nodeID uint64, nodeURL string, members membership.Members, replaces uint64) []ReachabilityFailure {
 	targets := map[uint64]string{}
 	for id, mem := range members {
 		if id != replaces {

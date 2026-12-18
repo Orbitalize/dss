@@ -1,8 +1,12 @@
 package membership
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
 	"maps"
 	"net/url"
+	"slices"
 	"sync"
 
 	dsserr "github.com/interuss/dss/pkg/errors"
@@ -41,6 +45,17 @@ func MembersFromProto(pb map[uint64]*proposalpb.Member) Members {
 		result[id] = Member{URL: mem.GetPeerUrl(), Learner: mem.GetLearner(), AutoPromote: mem.GetAutoPromote(), Replaces: mem.GetReplaces()}
 	}
 	return result
+}
+
+// Hash returns a hash of the IDs and URLs of the members, which identifies who must reach a node added to them.
+func (m Members) Hash() []byte {
+	h := sha256.New()
+	for _, id := range slices.Sorted(maps.Keys(m)) {
+		h.Write(binary.BigEndian.AppendUint64(nil, id))
+		h.Write([]byte(m[id].URL))
+		h.Write([]byte{0})
+	}
+	return h.Sum(nil)
 }
 
 // minVoters is the minimum number of voters a Raft group must keep.
@@ -202,12 +217,13 @@ func (m *Membership) Restore(members Members, removed Members) error {
 // nodeURL is the URL of the node added by change, and is empty for a change to an existing node (a promotion, a demotion or a removal).
 // autoPromote is only allowed when adding a new learner.
 // replaces is only allowed when adding a new node, and must be the ID of the member at nodeURL.
+// membersHash, if not empty, must be the Hash of the current members: the change was checked against them.
 // NB: This method must remain deterministic as it is called by every node when the change is applied.
 // It uses members and not the ConfState, which can be more recent than the members after restoring
 // a snapshot received from the leader (see updateSnapshotConfState).
 // A rejected change is reported as a dsserr.BadRequest error, or a dsserr.AlreadyExists error if the URL of the node
 // is already used by a member.
-func (m *Membership) ValidateConfChange(change *raftpb.ConfChangeSingle, nodeURL string, autoPromote bool, replaces uint64) error {
+func (m *Membership) ValidateConfChange(change *raftpb.ConfChangeSingle, nodeURL string, autoPromote bool, replaces uint64, membersHash []byte) error {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
@@ -238,6 +254,9 @@ func (m *Membership) ValidateConfChange(change *raftpb.ConfChangeSingle, nodeURL
 		if replaced, ok := m.members[replaces]; !ok || replaced.URL != nodeURL {
 			return stacktrace.NewErrorWithCode(dsserr.BadRequest, "node %d cannot replace node %d, which is not a member at %q", change.GetNodeId(), replaces, nodeURL)
 		}
+	}
+	if len(membersHash) > 0 && !bytes.Equal(membersHash, m.members.Hash()) {
+		return stacktrace.NewErrorWithCode(dsserr.BadRequest, "the members of the group changed since node %d was checked, add it again", change.GetNodeId())
 	}
 	switch change.GetType() {
 	case raftpb.ConfChangeAddNode, raftpb.ConfChangeAddLearnerNode:
