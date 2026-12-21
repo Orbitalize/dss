@@ -20,3 +20,7 @@ values:
 
   # This instance, once deployed (deploy/infrastructure.md)
   instance_nodes: Public addresses of the datastore nodes of this instance, to give to the pool.
+
+  # Certificates (deploy/certificates.md)
+  instance_ca: CA certificate of this instance
+  pool_ca_bundle: CA bundle trusted by this instance, including its own CA.

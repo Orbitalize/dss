@@ -42,6 +42,7 @@ This checklist outlines the major decisions and steps required to deploy a non-l
 ### Deployment
 
 * [ ] Deploy the [infrastructure](./infrastructure.md) by following the guides based on your previous infrastructure choice.
+* [ ] Create the [certificates](./certificates.md) of your instance.
 * [ ] Define the [pool](../coordinate/index.md) in which your DSS will operate.
 * [ ] Deploy the [services](./services/index.md) by following the guides based on your previous services choice.
 * [ ] [Verify](./verification/index.md) the DSS instance was deployed successfully and is fit for purpose.

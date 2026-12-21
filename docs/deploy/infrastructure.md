@@ -110,4 +110,4 @@ Then, depending on your datastore and role:
     - `gateway_address`: the public address of the DSS gateway (AWS, Google Cloud).
     - `instance_nodes`: the public addresses of your datastore nodes (`expected_dns` of the node address outputs, or the names you created with an existing cluster).
 
-Next: [create the certificates](../coordinate/index.md).
+Next: [create the certificates](certificates.md).

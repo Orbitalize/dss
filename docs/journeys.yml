@@ -7,7 +7,7 @@ journeys:
     - plan/instance-values.md
     - deploy/tools.md
     - deploy/infrastructure.md
-    # - deploy/certificates.md
+    - deploy/certificates.md
     # - deploy/services.md
     # - deploy/cleanup.md
     # - deploy/verify-instance.md
@@ -19,7 +19,7 @@ journeys:
     - plan/instance-values.md
     - deploy/tools.md
     - deploy/infrastructure.md
-    # - deploy/certificates.md
+    - deploy/certificates.md
     # - deploy/services.md
     # - deploy/cleanup.md
     # - deploy/verify-instance.md
@@ -31,7 +31,7 @@ journeys:
     - plan/instance-values.md
     - deploy/tools.md
     - deploy/infrastructure.md            # other instances' nodes go into *_external_nodes here
-    # - deploy/certificates.md              # imports the pool's CA bundle
+    - deploy/certificates.md              # imports the pool's CA bundle
     # - coordinate/request-trust.md         # send this instance's CA; wait for every member
     # - deploy/services.md
     # - coordinate/request-admission.md     # Yugabyte ADD_SERVER / Raftstore add; wait
