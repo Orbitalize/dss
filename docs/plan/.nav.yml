@@ -1,0 +1,5 @@
+nav:
+  - "Overview": index.md
+  - "Make the choices": choices.md
+  - "Agree on pool settings": pool-settings.md
+  - "Collect instance values": instance-values.md

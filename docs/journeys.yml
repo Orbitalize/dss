@@ -2,9 +2,9 @@
 # Checked by mkdocs_journeys.py; uncomment lines when the page is written.
 journeys:
   single-instance:
-    # - plan/choices.md
-    # - plan/pool-settings.md
-    # - plan/instance-values.md
+    - plan/choices.md
+    - plan/pool-settings.md
+    - plan/instance-values.md
     # - deploy/tools.md
     # - deploy/infrastructure.md
     # - deploy/certificates.md
@@ -14,9 +14,9 @@ journeys:
 
   # A single instance that others will join later.
   initial-instance:
-    # - plan/choices.md
-    # - plan/pool-settings.md
-    # - plan/instance-values.md
+    - plan/choices.md
+    - plan/pool-settings.md
+    - plan/instance-values.md
     # - deploy/tools.md
     # - deploy/infrastructure.md
     # - deploy/certificates.md
@@ -26,9 +26,9 @@ journeys:
     # - coordinate/share-pool-info.md       # pool settings, CA bundle, node addresses for joiners
 
   joining-instance:
-    # - plan/choices.md
-    # - plan/pool-settings.md               # obtained from the pool
-    # - plan/instance-values.md
+    - plan/choices.md
+    - plan/pool-settings.md                 # obtained from the pool
+    - plan/instance-values.md
     # - deploy/tools.md
     # - deploy/infrastructure.md            # other instances' nodes go into *_external_nodes here
     # - deploy/certificates.md              # imports the pool's CA bundle

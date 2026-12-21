@@ -5,6 +5,15 @@
 # deploy/infrastructure/modules/terraform-*-dss/TFVARS.gen.md: do not repeat
 # them here. mkdocs_journeys.py warns if a name below is also a Terraform name.
 #
-# Empty for now: each rework PR declares the values its pages introduce,
-# as `name: one-line description`.
-values: {}
+# Each rework PR declares the values its pages introduce, as `name: one-line description`.
+values:
+  # Choices (plan/choices.md); the datastore is the `datastore_type` variable.
+  infrastructure: AWS, Google Cloud, Existing cluster or Minikube.
+  services_tool: Helm or Tanka.
+
+  # This instance (plan/instance-values.md)
+  cloud_account: AWS profile and region, or Google Cloud project and zone; none for Existing cluster or Minikube.
+
+  # Pool settings (plan/pool-settings.md)
+  pool_nodes: Public addresses of the datastore nodes of the other instances; empty if none.
+  existing_pool_cas: CA bundle of the existing pool; empty if none.

@@ -1,5 +1,6 @@
 nav:
   - "Getting Started": index.md
+  - "Plan a DSS instance": plan/
   - "Deploy a DSS instance":
       - "Overview": deploy/index.md
       - "Infrastructure": deploy/infrastructure/
