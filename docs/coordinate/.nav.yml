@@ -1,5 +1,14 @@
 nav:
   - "Overview": index.md
+  - "Checklist: pool member when joining": pool-member-when-joining.md
+  - "Share the pool information": share-pool-info.md
+  - "Have the pool trust your CA": request-trust.md
+  - "Have the pool admit your nodes": request-admission.md
+  - "Verify the pool": verify-pool.md
+  - "Receive a join request": receive-join-request.md
+  - "Trust the CA of the joining instance": trust-joiner-ca.md
+  - "Admit the nodes of the joining instance": admit-joiner-nodes.md
+  - "Add the nodes of the joining instance": add-joiner-nodes.md
   - "With CockroachDB": crdb.md
   - "With YugabyteDB": yugabyte.md
-  - "With Raft store (experimental)": raft.md
+  - "With Raftstore (experimental)": raft.md

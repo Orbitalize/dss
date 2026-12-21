@@ -9,10 +9,10 @@ nav:
       - "Tools": deploy/tools.md
       - "Infrastructure": deploy/infrastructure.md
       - "Certificates": deploy/certificates.md
-      - "Pooling": coordinate/
       - "Services": deploy/services.md
       - "Cleanup": deploy/cleanup.md
       - "Verification": deploy/verify-instance.md
+  - "Coordinate a pool": coordinate/
   - "Operate a DSS instance": operations/
   - "Decommission a DSS instance": decommission/
   - "Background": background/

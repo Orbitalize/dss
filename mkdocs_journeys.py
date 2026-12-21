@@ -92,7 +92,9 @@ def _journey_steps(path):
     return journeys
 
 
-def _checklist(docs, journey, steps):
+def _checklist(docs, journey, steps, here):
+    """The checklist of a journey, for the page at `here` (relative to docs/)."""
+    base = os.path.dirname(here)
     lines = [
         f"# Checklist: {journey.replace('-', ' ')}",
         "",
@@ -104,10 +106,12 @@ def _checklist(docs, journey, steps):
         if written:
             with open(os.path.join(docs, page), encoding="utf-8") as f:
                 m = _TITLE.search(f.read())
-            lines.append(f"- [ ] [{m.group(1) if m else page}](../{page})")
+            lines.append(
+                f"- [ ] [{m.group(1) if m else page}]({os.path.relpath(page, base)})"
+            )
         else:
             lines.append(
-                "- [ ] Not written yet: follow the [pooling pages](../coordinate/index.md)."
+                f"- [ ] Not written yet: follow the [pooling pages]({os.path.relpath('coordinate/index.md', base)})."
             )
     return "\n".join(lines) + "\n"
 
@@ -124,7 +128,7 @@ def on_page_markdown(markdown, page, config, **kwargs):
             f"{page.file.src_uri}: `{journey}` is not a journey of docs/journeys.yml."
         )
         return markdown
-    return _checklist(docs, journey, steps)
+    return _checklist(docs, journey, steps, page.file.src_uri)
 
 
 def _tab_sets(text):

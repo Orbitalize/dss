@@ -1,17 +1,17 @@
-# Pooling for deployment
+# Coordinate a pool
 
-Before [services](../deploy/services.md) can be deployed to the
-[infrastructure](../deploy/infrastructure.md) of a DSS instance, the pool that the DSS
-instance will create or join must be defined.  This section describes how to
-define that pooling configuration.  See
-[pooling background documentation](../background/pooling.md) for a
-conceptual overview.
+When an instance joins a pool, the joining USS and the existing members act in turn:
 
-## Data stores
+| Who | What |
+| :--- | :--- |
+| Joining USS | Follows the [joining instance checklist](../deploy/joining-instance.md). |
+| Each existing member | Follows the [pool member checklist](pool-member-when-joining.md) when the joining USS asks. |
+| Initial instance | [Shares the pool information](share-pool-info.md) with a USS that wants to join. |
 
-The pooling procedure differs depending on data store used by the DSS
-instance:
+The pooling procedures by datastore, from the previous structure of these pages:
 
 - [CockroachDB pooling](./crdb.md)
 - [YugabyteDB pooling](./yugabyte.md)
-- [Raft store pooling](./raft.md) (experimental)
+- [Raftstore pooling](./raft.md) (experimental)
+
+See [pooling background](../background/pooling.md) for a conceptual overview.
