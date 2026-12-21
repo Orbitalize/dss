@@ -3,7 +3,8 @@ nav:
   - "Plan a DSS instance": plan/
   - "Deploy a DSS instance":
       - "Overview": deploy/index.md
-      - "Infrastructure": deploy/infrastructure/
+      - "Tools": deploy/tools.md
+      - "Infrastructure": deploy/infrastructure.md
       - "Pooling": coordinate/
       - "Services": deploy/services/
       - "Verification": deploy/verification/

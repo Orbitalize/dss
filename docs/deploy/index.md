@@ -5,7 +5,7 @@ This section describes the deployment procedures recommended by InterUSS to achi
 
 The deployment of a DSS instance involves four stages:
 
-1. Provisioning the required cloud resources, in particular a Kubernetes cluster: [**Infrastructure**](./infrastructure/index.md).
+1. Provisioning the required cloud resources, in particular a Kubernetes cluster: [**Infrastructure**](./infrastructure.md).
 
 1. Coordinating with other pool members (if any):  [**Pooling**](../coordinate/index.md).
 
@@ -41,7 +41,7 @@ This checklist outlines the major decisions and steps required to deploy a non-l
 
 ### Deployment
 
-* [ ] Deploy the [infrastructure](./infrastructure/index.md) by following the guides based on your previous infrastructure choice.
+* [ ] Deploy the [infrastructure](./infrastructure.md) by following the guides based on your previous infrastructure choice.
 * [ ] Define the [pool](../coordinate/index.md) in which your DSS will operate.
 * [ ] Deploy the [services](./services/index.md) by following the guides based on your previous services choice.
 * [ ] [Verify](./verification/index.md) the DSS instance was deployed successfully and is fit for purpose.

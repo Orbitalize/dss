@@ -53,7 +53,7 @@ To build these images locally and, optionally, push them to a docker registry:
 
 ### Access to private repository
 
-See the description of `VAR_DOCKER_IMAGE_PULL_SECRET` in TFVARS.gen.md to configure authentication when using terraform to deploy [infrastructure](../deploy/infrastructure/index.md).
+See the description of `VAR_DOCKER_IMAGE_PULL_SECRET` in TFVARS.gen.md to configure authentication when using terraform to deploy [infrastructure](../deploy/infrastructure.md).
 When using the helm chart directly, set `dss.imagePullSecret` to the name of the secret.
 To change it on an existing deployment, see [Modifying a deployment](../operations/modifying-deployment.md).
 

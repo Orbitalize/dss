@@ -5,7 +5,7 @@ Before following these instructions, ensure that a suitable docker image
 
 ## Deployment of the DSS services
 
-Upon successful completion of [infrastructure deployment](../infrastructure/index.md) with terraform, a new
+Upon successful completion of [infrastructure deployment](../infrastructure.md) with terraform, a new
 folder in [workspace](https://github.com/interuss/dss/tree/master/build/workspace) will have been
 created for the cluster. The new workspace name corresponds to the cluster context. The cluster
 context can be retrieved by running `terraform output` in your infrastructure  folder (e.g.,

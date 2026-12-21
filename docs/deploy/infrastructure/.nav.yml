@@ -1,5 +1,0 @@
-nav:
-  - "Overview": index.md
-  - "Amazon Web Services with terraform": aws.md
-  - "Google Cloud Platform with terraform": google.md
-  - "Minikube": minikube.md

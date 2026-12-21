@@ -5,8 +5,8 @@ journeys:
     - plan/choices.md
     - plan/pool-settings.md
     - plan/instance-values.md
-    # - deploy/tools.md
-    # - deploy/infrastructure.md
+    - deploy/tools.md
+    - deploy/infrastructure.md
     # - deploy/certificates.md
     # - deploy/services.md
     # - deploy/cleanup.md
@@ -17,8 +17,8 @@ journeys:
     - plan/choices.md
     - plan/pool-settings.md
     - plan/instance-values.md
-    # - deploy/tools.md
-    # - deploy/infrastructure.md
+    - deploy/tools.md
+    - deploy/infrastructure.md
     # - deploy/certificates.md
     # - deploy/services.md
     # - deploy/cleanup.md
@@ -29,8 +29,8 @@ journeys:
     - plan/choices.md
     - plan/pool-settings.md                 # obtained from the pool
     - plan/instance-values.md
-    # - deploy/tools.md
-    # - deploy/infrastructure.md            # other instances' nodes go into *_external_nodes here
+    - deploy/tools.md
+    - deploy/infrastructure.md            # other instances' nodes go into *_external_nodes here
     # - deploy/certificates.md              # imports the pool's CA bundle
     # - coordinate/request-trust.md         # send this instance's CA; wait for every member
     # - deploy/services.md

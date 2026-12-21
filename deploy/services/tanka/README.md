@@ -5,9 +5,7 @@ This folder contains a set of configuration to be used with [tanka](https://tank
 ## Requirements
 
 1. A Kubernetes cluster should be running and you should be properly authenticated. Requirements and instructions to create a new Kubernetes cluster can be found here:
-    * [AWS](../../../docs/deploy/infrastructure/aws.md)
-    * [Google](../../../docs/deploy/infrastructure/google.md)
-    * [Minikube](../../../docs/deploy/infrastructure/minikube.md)
+    * [Deploy the infrastructure](../../../docs/deploy/infrastructure.md) (AWS, Google Cloud, an existing cluster or Minikube)
 
 2. Create the certificates and apply them to the cluster using the instructions [here](../../../docs/coordinate/index.md)
 3. Install [Tanka](https://tanka.dev/install)

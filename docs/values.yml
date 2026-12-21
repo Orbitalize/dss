@@ -17,3 +17,6 @@ values:
   # Pool settings (plan/pool-settings.md)
   pool_nodes: Public addresses of the datastore nodes of the other instances; empty if none.
   existing_pool_cas: CA bundle of the existing pool; empty if none.
+
+  # This instance, once deployed (deploy/infrastructure.md)
+  instance_nodes: Public addresses of the datastore nodes of this instance, to give to the pool.
