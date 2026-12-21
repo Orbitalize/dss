@@ -6,7 +6,7 @@ applies_to: [leaving-instance]
 
 Before its infrastructure is destroyed, a DSS instance must gracefully leave the pool: otherwise its nodes are considered down permanently, which makes the quorum harder to achieve.
 
-1. Tell the other members of the pool that your instance leaves, and send them `instance_nodes` and `instance_ca`. They follow the [pool member checklist](../coordinate/pool-member-when-leaving.md).
+1. Tell the other members of the pool that your instance leaves, and send them `instance_nodes` and `instance_ca` (with CockroachDB, only your own CA: the first certificate of your `ca.crt`, before the CAs you imported). They follow the [pool member checklist](../coordinate/pool-member-when-leaving.md).
 2. Have at hand the values of your instance, from your deployment (`terraform output` with Terraform).
 
 ??? note "Only with Raftstore"

@@ -11,11 +11,12 @@ applies_to: [all]
     - `infrastructure`
     - `services_tool`
     - `cluster_context`
+    - `kubernetes_namespace`
 
 1. Delete the services:
 
     === "Helm"
-        `helm uninstall --kube-context=<cluster_context> dss`
+        `helm uninstall --kube-context=<cluster_context> --namespace=<kubernetes_namespace> dss`
 
     === "Tanka"
         `tk delete .` in the Tanka workspace folder.

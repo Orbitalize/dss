@@ -63,7 +63,10 @@ The datastore nodes of a pool authenticate each other with certificates. Each in
     `kubectl --context <cluster_context> --namespace <kubernetes_namespace> get secrets` lists the certificate secrets: `cockroachdb.node` (CockroachDB), `yb-master-yugabyte-tls-cert` (YugabyteDB) or `dss.raft.certs` (Raftstore).
 
 !!! outputs "You now have"
-    - `instance_ca`: the CA of this instance, to give to the pool.
+    - `instance_ca`: the CA of this instance, to give to the pool. With CockroachDB, a joining instance gives its whole `ca.crt`; to leave the pool later, only its own CA, the first certificate of that file.
     - `pool_ca_bundle`: the CAs this instance trusts, including its own.
 
 Next: [deploy the services](services.md).
+
+??? note "Only if you are a joining instance"
+    Next: [have the pool trust your CA](../coordinate/request-trust.md) instead, before deploying the services.

@@ -18,4 +18,10 @@ Check that the deployed instance works and is fit for purpose. Do not change its
     - the prober tests and the USS qualifier DSS probing pass;
     - the cleanup is set up (previous step).
 
+??? note "Only if you are an initial instance"
+    Next: [share the pool information](../coordinate/share-pool-info.md) with the USSs that join the pool.
+
+??? note "Only if you are a joining instance"
+    Next: [verify the pool](../coordinate/verify-pool.md).
+
 Then prepare the [operations](../operations/index.md): train the operating personnel on the procedures they may need, in particular [modifying the deployment](../operations/modifying-deployment.md).

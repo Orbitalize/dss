@@ -37,6 +37,9 @@ Every member does this step, before the joining instance starts its services.
         kubectl --context <cluster_context> --namespace <kubernetes_namespace> rollout restart statefulset/yb-tserver
         ```
 
+        !!! warning
+            Do not restart the master pods of the pool all at once, for instance with all the members restarting at the same time: the masters of the pool form one group, which breaks quorum if more than half of them are down. Coordinate the restarts with the other members.
+
 === "Raftstore"
     From `workspace_location`:
 
