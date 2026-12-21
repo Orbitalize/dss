@@ -20,8 +20,7 @@ A member of the pool leaves. Every remaining member does this step.
 3. Once the leaving USS has removed its nodes from the pool:
 
     === "CockroachDB"
-        !!! warning "To be confirmed with InterUSS"
-            Removing `leaver_nodes` from `crdb_external_nodes` is not documented yet.
+        Remove `leaver_nodes` from `crdb_external_nodes`, the nodes your nodes contact when they start (`cockroach start --join`), then apply the change as described in [modifying a deployment](../operations/modifying-deployment.md).
 
     === "YugabyteDB"
         Remove the master addresses of `leaver_nodes` from `yugabyte_external_nodes`, then apply the change as described in [modifying a deployment](../operations/modifying-deployment.md).

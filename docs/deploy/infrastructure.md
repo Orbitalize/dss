@@ -51,16 +51,13 @@ Create the Kubernetes cluster of your DSS instance, its public addresses and DNS
     6. If you manage the DNS entries, run `terraform output` and create an A entry for `gateway_address.expected_dns` and for each `expected_dns` of the datastore node addresses (`crdb_addresses`, `yugabyte_masters_addresses` and `yugabyte_tservers_addresses`, or `raft_addresses`).
 
 === "Existing cluster"
-    !!! warning "To be confirmed with InterUSS"
-        This path is not tested by InterUSS. The requirements below come from what the Terraform modules create.
 
     Your cluster must provide:
 
-    - Kubernetes 1.28 to 1.36;
-    - a storage class for the persistent volumes of the datastore nodes;
-    - for each of the `node_count` datastore nodes, a static public address reachable by the other instances of the pool, with the DNS entry `<n>.<db_hostname_suffix>` (`<n>` from 0);
-    - a public HTTPS endpoint for `app_hostname`, with a valid TLS certificate, routed to the DSS gateway;
-    - a cloud provider known to the Helm chart: AWS, Google Cloud or Minikube (`global.cloudProvider`).
+    - Kubernetes 1.28 to 1.36, on AWS (EKS) or Google Cloud (GKE): the chart creates the load balancers and the gateway ingress for the cloud set in `global.cloudProvider` (`aws` or `google`);
+    - a storage class for the persistent volumes of the datastore nodes (`storageClass` in the chart values);
+    - for each of the `node_count` datastore nodes, a reserved static IP, reachable by the other instances of the pool, with the DNS entry `<n>.<db_hostname_suffix>` (`<n>` from 0). The IPs go in `loadBalancers` (`cockroachdbNodes`, `yugabyteMasterNodes` or `raft`);
+    - a reserved static IP for the DSS gateway (`loadBalancers.dssGateway.ip`), with the DNS entry `app_hostname` and a TLS certificate. On AWS, its ARN should be provided in `loadBalancers.dssGateway.certName`.
 
     Then:
 

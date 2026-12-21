@@ -29,10 +29,13 @@ Every member does this step, before the joining instance starts its services.
 
     1. Import the CA: save `joiner_ca` to a file and run `./dss-certs.sh add-pool-ca < <that file>`.
     2. Upload the certificates to your cluster: `./dss-certs.sh apply`.
-    3. Restart the YugabyteDB master and tserver pods to load them.
+    3. Restart the YugabyteDB master pods, then the tserver pods, to load them. Each statefulset restarts its pods one at a time. Wait for the masters before restarting the tservers:
 
-        !!! warning "To be confirmed with InterUSS"
-            The restart command is not documented yet.
+        ```shell
+        kubectl --context <cluster_context> --namespace <kubernetes_namespace> rollout restart statefulset/yb-master
+        kubectl --context <cluster_context> --namespace <kubernetes_namespace> rollout status statefulset/yb-master
+        kubectl --context <cluster_context> --namespace <kubernetes_namespace> rollout restart statefulset/yb-tserver
+        ```
 
 === "Raftstore"
     From `workspace_location`:

@@ -13,8 +13,7 @@ applies_to: [pool-member-when-joining]
     - `kubernetes_namespace`
 
 === "CockroachDB"
-    !!! warning "To be confirmed with InterUSS"
-        No admission step is documented: the nodes of the joining instance join the pool through their `crdb_external_nodes`.
+    Nothing to do: the nodes of the joining instance join the pool by themselves, through their `crdb_external_nodes`, passed to `cockroach start --join`.
 
 === "YugabyteDB"
     For each master node of the joining instance, on one master node of an instance that includes the master leader:

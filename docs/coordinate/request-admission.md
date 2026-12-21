@@ -13,8 +13,7 @@ Once your services run, the datastore nodes of your instance join the pool.
 1. Send `instance_nodes` to every member of the pool: they add them to the nodes their own nodes contact.
 
 === "CockroachDB"
-    !!! warning "To be confirmed with InterUSS"
-        No admission step is documented: your nodes join the pool through `crdb_external_nodes`.
+    No admission step: your nodes join the pool by themselves, through `crdb_external_nodes`, passed to `cockroach start --join`.
 
 === "YugabyteDB"
     2. One member adds each of your master nodes to the pool, with `yb-admin ... change_master_config ADD_SERVER`. The tserver nodes join automatically.
