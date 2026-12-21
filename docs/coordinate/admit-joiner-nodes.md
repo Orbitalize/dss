@@ -45,5 +45,3 @@ applies_to: [pool-member-when-joining]
         `dssctl raft list` lists the node as `learner (auto-promote)`, then as `voter` (or `leader`) in every group once it has caught up.
 
 Then tell the joining USS that its nodes are in the pool.
-
-Next: [add the nodes of the joining instance](add-joiner-nodes.md).

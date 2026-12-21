@@ -57,8 +57,3 @@ Start the DSS and its datastore in your cluster.
     - Minikube: run `kubectl --context <cluster_context> --namespace <kubernetes_namespace> port-forward svc/dss-dss-gateway 8080:80` (Helm) or `svc/gateway` (Tanka), then `http://127.0.0.1:8080/healthy` answers `ok`.
 
 To change the configuration later, see [Modifying a deployment](../operations/modifying-deployment.md).
-
-Next: [check the cleanup](cleanup.md).
-
-??? note "Only if you are a joining instance"
-    Next: [have the pool admit your nodes](../coordinate/request-admission.md) instead.

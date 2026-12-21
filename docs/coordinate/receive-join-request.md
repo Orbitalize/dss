@@ -18,5 +18,3 @@ A USS asks to join the pool. Collect what it sends and the values of your own in
     - `cluster_context`
     - `kubernetes_namespace`
     - `workspace_location`
-
-Next: [trust the CA of the joining instance](trust-joiner-ca.md).

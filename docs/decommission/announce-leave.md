@@ -21,5 +21,3 @@ Before its infrastructure is destroyed, a DSS instance must gracefully leave the
     - `workspace_location`
     - `instance_nodes`
     - `instance_ca`
-
-Next: [remove your nodes from the pool](remove-nodes.md).

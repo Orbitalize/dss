@@ -84,5 +84,3 @@ Install on your workstation the tools the next steps use, and check each one.
 
     !!! check
         `python3 --version` and `openssl version` print a version.
-
-Next: [deploy the infrastructure](infrastructure.md).

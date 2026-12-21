@@ -106,5 +106,3 @@ Then, depending on your datastore and role:
     - `workspace_location`: from `terraform output workspace_location` (Terraform only); it holds the generated helpers and service configuration.
     - `gateway_address`: the public address of the DSS gateway (AWS, Google Cloud).
     - `instance_nodes`: the public addresses of your datastore nodes (`expected_dns` of the node address outputs, or the names you created with an existing cluster).
-
-Next: [create the certificates](certificates.md).

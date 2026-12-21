@@ -23,5 +23,3 @@ applies_to: [leaving-instance]
     The other members no longer see your nodes: `cockroach node status` (CockroachDB), the master and tserver lists (YugabyteDB), or `dssctl raft list` (Raftstore), run on a node of another member.
 
 Tell the other members that your nodes are removed.
-
-Next: [destroy the instance](destroy.md).

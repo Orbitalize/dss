@@ -93,6 +93,7 @@ applies_to: [joining-instance, yugabytedb]  # journey names of journeys.yml, dat
 * A value is named after its Terraform variable or output when it has one (e.g. `app_hostname`, `cluster_context`), described in [TFVARS.gen.md](https://github.com/interuss/dss/blob/master/deploy/infrastructure/modules/terraform-google-dss/TFVARS.gen.md). Other values are declared once in [`values.yml`](https://github.com/interuss/dss/blob/master/docs/values.yml); add a line there when you introduce one.
 * A page not written yet stays commented out in `journeys.yml`; uncomment its line in the PR that writes it.
 * The order of pages of each role is in [`journeys.yml`](https://github.com/interuss/dss/blob/master/docs/journeys.yml); adding a step to a journey is adding one line.
+* Do not write a `Next:` line: the "Next step" section at the end of each page is generated from `journeys.yml`, with one tab per journey.
 * Use `!!! wait` before a step that needs another USS to act first, and `!!! check` for a verification with its expected result.
 * Tabs for a choice use exactly these labels, all of them, in this order: `CockroachDB`, `YugabyteDB`, `Raftstore`; `Helm`, `Tanka`; `AWS`, `Google Cloud`, `Existing cluster`, `Minikube`.
 * `make check-docs` reports any page that needs a value no earlier page of its journey provides, and any unknown value name.

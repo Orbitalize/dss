@@ -35,5 +35,3 @@ The full descriptions are in [TFVARS.gen.md](https://github.com/interuss/dss/blo
     - `locality`
     - `kubernetes_namespace`
     - `certificates_organization`
-
-Next: continue with [deployment](../deploy/index.md).

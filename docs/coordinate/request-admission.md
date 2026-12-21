@@ -27,5 +27,3 @@ Once your services run, the datastore nodes of your instance join the pool.
 !!! check
     - YugabyteDB: your master nodes are listed by `yb-admin ... list_all_masters`, run by the member.
     - Raftstore: `dssctl raft list` lists each of your nodes as `voter` (or `leader`) in every group, once it has caught up (`learner (auto-promote)` until then).
-
-Next: [check the cleanup](../deploy/cleanup.md).

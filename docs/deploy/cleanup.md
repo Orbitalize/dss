@@ -46,5 +46,3 @@ Without cleanup, expired entities accumulate and degrade performance over time: 
 
     !!! check
         `dssctl raft evict config get` shows the settings of the pool for `rid` and `scd`.
-
-Next: [verify the instance](verify-instance.md).

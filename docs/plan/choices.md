@@ -52,5 +52,3 @@ This repository provides [Helm charts](https://github.com/interuss/dss/blob/mast
     - `datastore_type`
     - `infrastructure`
     - `services_tool`
-
-Next: [agree on pool settings](pool-settings.md).

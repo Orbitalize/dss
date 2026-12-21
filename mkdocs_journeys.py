@@ -7,7 +7,7 @@ For each page listed in a journey:
 - front matter has `kind` and `applies_to`, whose values are journey names of
   docs/journeys.yml or options from APPLIES_TO_OPTIONS;
 - every name in its `inputs` / `outputs` boxes is a known value name;
-- each tab set using a standard label lists every option of its group, in order.
+- each tab set using a standard label lists every option of its group, in order
 For each journey: every input of a page is an output of an earlier page.
 Pages not listed in any journey are not checked.
 
@@ -16,6 +16,11 @@ Problems are logged as warnings, so `mkdocs build --strict` (make check-docs) fa
 It also fills each page whose front matter has `checklist: <journey>` with the pages of
 that journey, in order, as a task list. Pages not written yet (commented out) point to
 the pooling pages until they exist.
+
+At the end of each page listed in a journey, it adds a "Next step" section: one tab per
+journey that includes the page, linking to the next page of that journey, or back to the
+journey's checklist after its last page. The tab labels are the journey names, so with
+`content.tabs.link` the role a reader picks stays selected on every page.
 """
 
 import glob
@@ -55,6 +60,7 @@ _TAB = re.compile(r"^(\s*)=== \"(.+)\"")
 _JOURNEY = re.compile(r"^  ([a-z0-9-]+):\s*$")
 _STEP = re.compile(r"^\s+(#\s*)?-\s+(\S+\.md)")
 _TITLE = re.compile(r"^# (.+)$", re.M)
+_NEXT_LINE = re.compile(r"^\s*Next: ", re.M)
 _TERRAFORM_NAME = re.compile(r'^(?:variable|output) "([a-z0-9_]+)"', re.M)
 
 
@@ -116,19 +122,72 @@ def _checklist(docs, journey, steps, here):
     return "\n".join(lines) + "\n"
 
 
+def _label(journey):
+    return journey.replace("-", " ").capitalize()
+
+
+def _title(docs, page):
+    with open(os.path.join(docs, page), encoding="utf-8") as f:
+        m = _TITLE.search(f.read())
+    return m.group(1) if m else page
+
+
+def _checklist_pages(docs):
+    """{journey: path of its checklist page}, from `checklist:` front matters."""
+    pages = {}
+    for path in glob.glob(os.path.join(docs, "**", "*.md"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            m = _FRONT_MATTER.match(f.read())
+        meta = (yaml.safe_load(m.group(1)) if m else None) or {}
+        if isinstance(meta, dict) and meta.get("checklist"):
+            pages[meta["checklist"]] = os.path.relpath(path, docs)
+    return pages
+
+
+def _next_steps(docs, here, journeys):
+    """The "Next step" section of the page at `here`, or "" if in no journey."""
+    base = os.path.dirname(here)
+    checklists = _checklist_pages(docs)
+    tabs = []
+    for journey, steps in journeys.items():
+        pages = [page for page, written in steps if written]
+        if here not in pages:
+            continue
+        i = pages.index(here)
+        if i + 1 < len(pages):
+            target = pages[i + 1]
+            text = f"Next: [{_title(docs, target)}]({os.path.relpath(target, base)})."
+        else:
+            checklist = checklists.get(journey)
+            back = (
+                f" Back to the [checklist]({os.path.relpath(checklist, base)})."
+                if checklist
+                else ""
+            )
+            text = f"This is the last step of this checklist.{back}"
+        tabs.append(f'=== "{_label(journey)}"\n    {text}\n')
+    if not tabs:
+        return ""
+    return "\n\n## Next step\n\n" + "\n".join(tabs)
+
+
 def on_page_markdown(markdown, page, config, **kwargs):
-    """Fills a page whose front matter has `checklist: <journey>`."""
-    journey = page.meta.get("checklist")
-    if not journey:
-        return markdown
+    """Fills checklist pages, and adds the next steps to journey pages."""
     docs = config["docs_dir"]
-    steps = _journey_steps(os.path.join(docs, "journeys.yml")).get(journey)
-    if steps is None:
-        log.warning(
-            f"{page.file.src_uri}: `{journey}` is not a journey of docs/journeys.yml."
-        )
+    path = os.path.join(docs, "journeys.yml")
+    if not os.path.exists(path):
         return markdown
-    return _checklist(docs, journey, steps, page.file.src_uri)
+    journeys = _journey_steps(path)
+    journey = page.meta.get("checklist")
+    if journey:
+        steps = journeys.get(journey)
+        if steps is None:
+            log.warning(
+                f"{page.file.src_uri}: `{journey}` is not a journey of docs/journeys.yml."
+            )
+            return markdown
+        return _checklist(docs, journey, steps, page.file.src_uri)
+    return markdown.rstrip("\n") + _next_steps(docs, page.file.src_uri, journeys) + "\n"
 
 
 def _tab_sets(text):
@@ -162,6 +221,11 @@ def _check_page(page, text, known, applies_to_allowed):
     if not applies_to or set(applies_to) - applies_to_allowed:
         log.warning(
             f"{page}: front matter needs `applies_to:` with values from {sorted(applies_to_allowed)}."
+        )
+
+    if _NEXT_LINE.search(text):
+        log.warning(
+            f"{page}: remove the `Next:` line; the next step of each journey is generated."
         )
 
     boxes = {"inputs": set(), "outputs": set()}

@@ -27,5 +27,3 @@ A member of the pool leaves. Every remaining member does this step.
 
     === "Raftstore"
         Nothing to do: the membership is shared by the whole pool.
-
-Next: [remove the CA of the leaving instance](remove-leaver-ca.md).

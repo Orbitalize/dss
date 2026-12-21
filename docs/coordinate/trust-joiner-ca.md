@@ -63,5 +63,3 @@ Every member does this step, before the joining instance starts its services.
     Your datastore pods are running again: `kubectl --context <cluster_context> get pods --namespace <kubernetes_namespace>`.
 
 Then confirm to the joining USS that your instance accepts its CA.
-
-Next: [admit the nodes of the joining instance](admit-joiner-nodes.md).

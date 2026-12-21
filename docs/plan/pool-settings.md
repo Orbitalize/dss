@@ -30,5 +30,3 @@ These settings are shared by the DSS instances of the pool.
     - `raft_cluster_id`
     - `pool_nodes`
     - `existing_pool_cas`
-
-Next: [collect instance values](instance-values.md).

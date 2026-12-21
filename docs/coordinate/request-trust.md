@@ -28,5 +28,3 @@ Before your services start, every member of the pool must accept the certificate
 
 ??? note "Only with YugabyteDB or Raftstore"
     Compare the hash of your pool of CAs, displayed by `./dss-certs.sh list-pool-ca`, with the hash of every member: they must be identical.
-
-Next: [deploy the services](../deploy/services.md).
