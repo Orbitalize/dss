@@ -1,7 +1,9 @@
 nav:
   - "Overview": index.md
+  - "Checklist: leaving instance": leaving-instance.md
+  - "Announce that you leave": announce-leave.md
+  - "Remove your nodes": remove-nodes.md
+  - "Destroy the instance": destroy.md
   - "Leaving a CockroachDB pool": depooling-crdb.md
   - "Leaving a YugabyteDB pool": depooling-yugabyte.md
-  - "Leaving a Raft store pool (experimental)": depooling-raft.md
-  - "Terraform": terraform.md
-  - "Minikube": minikube.md
+  - "Leaving a Raftstore pool (experimental)": depooling-raft.md

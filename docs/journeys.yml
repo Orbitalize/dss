@@ -47,11 +47,11 @@ journeys:
     - coordinate/add-joiner-nodes.md      # the joiner's nodes into the external nodes
 
   leaving-instance:
-    # - decommission/announce-leave.md
-    # - decommission/remove-nodes.md        # Raftstore remove / Yugabyte REMOVE_SERVER / CRDB decommission
-    # - decommission/destroy.md             # Terraform, Helm, Tanka or Minikube
+    - decommission/announce-leave.md
+    - decommission/remove-nodes.md        # Raftstore remove / Yugabyte REMOVE_SERVER / CRDB decommission
+    - decommission/destroy.md             # Terraform, Helm, Tanka or Minikube
 
   # Every remaining member, when an instance leaves.
   pool-member-when-leaving:
-    # - coordinate/remove-leaver-nodes.md   # from the external nodes
-    # - coordinate/remove-leaver-ca.md      # after its last node is gone, then restart
+    - coordinate/remove-leaver-nodes.md   # from the external nodes
+    - coordinate/remove-leaver-ca.md      # after its last node is gone, then restart

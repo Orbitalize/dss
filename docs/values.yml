@@ -28,3 +28,7 @@ values:
   # Existing member's side of a join (coordinate/receive-join-request.md)
   joiner_ca: CA certificate received from the joining instance.
   joiner_nodes: Datastore node addresses received from the joining instance.
+
+  # Remaining member's side of a leave (coordinate/remove-leaver-nodes.md)
+  leaver_ca: CA certificate of the leaving instance.
+  leaver_nodes: Datastore node addresses of the leaving instance.

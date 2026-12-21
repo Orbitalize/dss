@@ -9,6 +9,9 @@ nav:
   - "Trust the CA of the joining instance": trust-joiner-ca.md
   - "Admit the nodes of the joining instance": admit-joiner-nodes.md
   - "Add the nodes of the joining instance": add-joiner-nodes.md
+  - "Checklist: pool member when leaving": pool-member-when-leaving.md
+  - "Remove the nodes of the leaving instance": remove-leaver-nodes.md
+  - "Remove the CA of the leaving instance": remove-leaver-ca.md
   - "With CockroachDB": crdb.md
   - "With YugabyteDB": yugabyte.md
   - "With Raftstore (experimental)": raft.md

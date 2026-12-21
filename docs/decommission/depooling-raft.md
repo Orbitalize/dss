@@ -69,5 +69,4 @@ secret is updated.
 Once the nodes are removed from the pool and the CA is dropped, the instance
 can be destroyed like any other DSS instance:
 
-* [Terraform](./terraform.md)
-* [Minikube](./minikube.md)
+* [Destroy the instance](./destroy.md)
