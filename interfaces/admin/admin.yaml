@@ -110,6 +110,76 @@ components:
             Requires `learner`.
           type: boolean
           default: false
+        force:
+          description: >-
+            Whether the node is added even if it and the members of the group do not all reach each other through
+            their Raft listeners, e.g. while a member is down. The failures are then returned in `check_failures`.
+          type: boolean
+          default: false
+
+    CreatedRaftGroupMember:
+      description: A DSS node added to a Raft group.
+      type: object
+      required:
+        - node
+      properties:
+        node:
+          $ref: '#/components/schemas/RaftNode'
+        check_failures:
+          description: >-
+            The pairs of nodes not verified to reach each other before the node was added, set when the addition was forced.
+            Without `force`, an addition with failures is rejected with a 503 listing them.
+          type: array
+          items:
+            $ref: '#/components/schemas/RaftReachabilityFailure'
+
+    RaftReachabilityError:
+      description: >-
+        A request rejected because nodes could not reach each other through their Raft listeners. `check_failures`
+        lists every node that could not be verified to reach another one. It is absent when the node to add could not
+        be reached at all, which `message` explains.
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          description: Human-readable message indicating what error occurred and/or why.
+          type: string
+        check_failures:
+          description: The pairs of nodes not verified to reach each other.
+          type: array
+          items:
+            $ref: '#/components/schemas/RaftReachabilityFailure'
+
+    RaftReachabilityFailure:
+      description: A node not verified to reach another one, in one direction, before a node was added.
+      type: object
+      required:
+        - from_id
+        - from_url
+        - to_id
+        - to_url
+        - reason
+      properties:
+        from_id:
+          description: Identifier within the Raft group of the node that should reach the other one.
+          type: string
+          example: "2213958870532660157"
+        from_url:
+          description: URL of the node that should reach the other one.
+          type: string
+          example: https://0.db.interuss.example.com:9500
+        to_id:
+          description: Identifier within the Raft group of the node that should be reached.
+          type: string
+          example: "993958870532660157"
+        to_url:
+          description: URL of the node that should be reached.
+          type: string
+          example: https://3.db.interuss.example.com:9500
+        reason:
+          description: Why the node could not be verified to reach the other one.
+          type: string
 
     CreateRaftGroupParameters:
       description: >-
@@ -375,7 +445,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RaftNode'
+                $ref: '#/components/schemas/CreatedRaftGroupMember'
         '400':
           description: >-
             The request was not properly formed, `auto_promote` is set without `learner`, or adding the node would lead
@@ -405,11 +475,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
-          description: The node cannot be reached at this URL.
+          description: >-
+            The node cannot be reached at this URL, or it and the members of the group do not all reach each other.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/RaftReachabilityError'
 
   /admin/v1/raft/groups/{group_name}/members/{node_id}:
     parameters:
