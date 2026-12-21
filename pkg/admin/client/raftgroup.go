@@ -131,7 +131,7 @@ func (g *RaftGroup) Members(ctx context.Context) (*restapi.RaftGroup, error) {
 	}
 }
 
-func (g *RaftGroup) AddNode(ctx context.Context, params restapi.CreateRaftGroupMemberParameters) (*restapi.RaftNode, error) {
+func (g *RaftGroup) AddNode(ctx context.Context, params restapi.CreateRaftGroupMemberParameters) (*restapi.CreatedRaftGroupMember, error) {
 	resp, err := g.client.CreateRaftGroupMember(ctx, g.name, &params)
 	if err != nil {
 		return nil, stacktrace.Propagate(err, "failed to call the admin API at %s", g.socketPath)
@@ -146,12 +146,23 @@ func (g *RaftGroup) AddNode(ctx context.Context, params restapi.CreateRaftGroupM
 	case resp.Response409 != nil:
 		return nil, responseError(http.StatusConflict, resp.Response409.Message)
 	case resp.Response503 != nil:
-		return nil, responseError(http.StatusServiceUnavailable, resp.Response503.Message)
+		message := resp.Response503.Message
+		if resp.Response503.CheckFailures != nil {
+			for _, f := range *resp.Response503.CheckFailures {
+				message += "\n  " + FormatReachabilityFailure(f)
+			}
+		}
+		return nil, responseError(http.StatusServiceUnavailable, &message)
 	case resp.Response500 != nil:
 		return nil, responseError(http.StatusInternalServerError, &resp.Response500.ErrorMessage)
 	default:
 		return nil, stacktrace.NewError("no response received from the admin API")
 	}
+}
+
+// FormatReachabilityFailure describes a failure of the pre-join check on a single line.
+func FormatReachabilityFailure(f restapi.RaftReachabilityFailure) string {
+	return fmt.Sprintf("%s (%s) -> %s (%s): %s", f.FromUrl, f.FromId, f.ToUrl, f.ToId, f.Reason)
 }
 
 func (g *RaftGroup) RemoveNode(ctx context.Context, nodeID string) error {

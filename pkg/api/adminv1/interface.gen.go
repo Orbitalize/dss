@@ -122,7 +122,7 @@ func (request *CreateRaftGroupMemberRequest) OperationID() string {
 
 type CreateRaftGroupMemberResponseSet struct {
 	// The node was added. It is returned as a member of the Raft group.
-	Response200 *RaftNode
+	Response200 *CreatedRaftGroupMember
 
 	// The request was not properly formed, `auto_promote` is set without `learner`, or adding the node would lead to an invalid membership.
 	Response400 *ErrorResponse
@@ -136,8 +136,8 @@ type CreateRaftGroupMemberResponseSet struct {
 	// The DSS node serving this request is not a member of the Raft group.
 	Response412 *ErrorResponse
 
-	// The node cannot be reached at this URL.
-	Response503 *ErrorResponse
+	// The node cannot be reached at this URL, or it and the members of the group do not all reach each other.
+	Response503 *RaftReachabilityError
 
 	// Auto-generated internal server error response
 	Response500 *api.InternalServerErrorBody

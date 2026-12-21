@@ -163,7 +163,7 @@ func (c *Client) CreateRaftGroupMember(ctx context.Context, groupName RaftGroupN
 
 	switch resp.StatusCode {
 	case 200:
-		response.Response200 = new(RaftNode)
+		response.Response200 = new(CreatedRaftGroupMember)
 		err = json.NewDecoder(resp.Body).Decode(response.Response200)
 	case 400:
 		response.Response400 = new(ErrorResponse)
@@ -178,7 +178,7 @@ func (c *Client) CreateRaftGroupMember(ctx context.Context, groupName RaftGroupN
 		response.Response412 = new(ErrorResponse)
 		err = json.NewDecoder(resp.Body).Decode(response.Response412)
 	case 503:
-		response.Response503 = new(ErrorResponse)
+		response.Response503 = new(RaftReachabilityError)
 		err = json.NewDecoder(resp.Body).Decode(response.Response503)
 	case 500:
 		response.Response500 = new(api.InternalServerErrorBody)

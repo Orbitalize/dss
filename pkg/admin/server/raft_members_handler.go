@@ -99,10 +99,11 @@ func (s *Server) CreateRaftGroupMember(ctx context.Context, req *restapi.CreateR
 			Message: dsserr.Handle(ctx, stacktrace.PropagateWithCode(req.BodyParseError, dsserr.BadRequest, "Malformed params"))}}
 	}
 
-	added, err := group.AddNode(ctx, req.Body.Url, consensus.AddNodeOptions{
+	added, checkFailures, err := group.AddNode(ctx, req.Body.Url, consensus.AddNodeOptions{
 		Learner:     req.Body.Learner == nil || *req.Body.Learner,
 		AutoPromote: req.Body.AutoPromote != nil && *req.Body.AutoPromote,
 		Replace:     req.Body.Replace != nil && *req.Body.Replace,
+		Force:       req.Body.Force != nil && *req.Body.Force,
 	})
 	if err != nil {
 		err = stacktrace.Propagate(err, "Could not add node %s to the %s raft group", req.Body.Url, req.GroupName)
@@ -115,17 +116,37 @@ func (s *Server) CreateRaftGroupMember(ctx context.Context, req *restapi.CreateR
 		// PreconditionFailed: this node is not a member of the group.
 		case dsserr.PreconditionFailed:
 			return restapi.CreateRaftGroupMemberResponseSet{Response412: errResp}
-		// Unavailable: the node cannot be reached.
+		// Unavailable: the node cannot be reached, or the node and the members do not all reach each other.
 		case dsserr.Unavailable:
-			return restapi.CreateRaftGroupMemberResponseSet{Response503: errResp}
+			return restapi.CreateRaftGroupMemberResponseSet{Response503: &restapi.RaftReachabilityError{
+				Message: *errResp.Message, CheckFailures: toReachabilityFailures(checkFailures)}}
 		default:
 			return restapi.CreateRaftGroupMemberResponseSet{Response500: &api.InternalServerErrorBody{
 				ErrorMessage: *dsserr.Handle(ctx, stacktrace.Propagate(err, "Got an unexpected error"))}}
 		}
 	}
 
-	s.Logger.Info("added node to raft group", zap.String("group", string(req.GroupName)), zap.Uint64("nodeID", added.ID), zap.String("url", added.URL))
-	return restapi.CreateRaftGroupMemberResponseSet{Response200: toRaftNode(added)}
+	s.Logger.Info("added node to raft group", zap.String("group", string(req.GroupName)), zap.Uint64("nodeID", added.ID), zap.String("url", added.URL), zap.Stringers("checkFailures", checkFailures))
+	return restapi.CreateRaftGroupMemberResponseSet{Response200: &restapi.CreatedRaftGroupMember{
+		Node: *toRaftNode(added), CheckFailures: toReachabilityFailures(checkFailures)}}
+}
+
+// toReachabilityFailures returns the failures of the pre-join check, nil if there are none.
+func toReachabilityFailures(failures []consensus.ReachabilityFailure) *[]restapi.RaftReachabilityFailure {
+	if len(failures) == 0 {
+		return nil
+	}
+	result := make([]restapi.RaftReachabilityFailure, len(failures))
+	for i, f := range failures {
+		result[i] = restapi.RaftReachabilityFailure{
+			FromId:  strconv.FormatUint(f.FromID, 10),
+			FromUrl: f.FromURL,
+			ToId:    strconv.FormatUint(f.ToID, 10),
+			ToUrl:   f.ToURL,
+			Reason:  f.Reason,
+		}
+	}
+	return &result
 }
 
 func (s *Server) DeleteRaftGroupMember(ctx context.Context, req *restapi.DeleteRaftGroupMemberRequest) restapi.DeleteRaftGroupMemberResponseSet {
