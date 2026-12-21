@@ -1,6 +1,6 @@
 # Pooling for deployment
 
-Before [services](../deploy/services/index.md) can be deployed to the
+Before [services](../deploy/services.md) can be deployed to the
 [infrastructure](../deploy/infrastructure.md) of a DSS instance, the pool that the DSS
 instance will create or join must be defined.  This section describes how to
 define that pooling configuration.  See

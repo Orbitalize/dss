@@ -3,12 +3,16 @@ nav:
   - "Plan a DSS instance": plan/
   - "Deploy a DSS instance":
       - "Overview": deploy/index.md
+      - "Checklist: single instance": deploy/single-instance.md
+      - "Checklist: initial instance": deploy/initial-instance.md
+      - "Checklist: joining instance": deploy/joining-instance.md
       - "Tools": deploy/tools.md
       - "Infrastructure": deploy/infrastructure.md
       - "Certificates": deploy/certificates.md
       - "Pooling": coordinate/
-      - "Services": deploy/services/
-      - "Verification": deploy/verification/
+      - "Services": deploy/services.md
+      - "Cleanup": deploy/cleanup.md
+      - "Verification": deploy/verify-instance.md
   - "Operate a DSS instance": operations/
   - "Decommission a DSS instance": decommission/
   - "Background": background/

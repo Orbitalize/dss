@@ -12,6 +12,10 @@ For each journey: every input of a page is an output of an earlier page.
 Pages not listed in any journey are not checked.
 
 Problems are logged as warnings, so `mkdocs build --strict` (make check-docs) fails.
+
+It also fills each page whose front matter has `checklist: <journey>` with the pages of
+that journey, in order, as a task list. Pages not written yet (commented out) point to
+the pooling pages until they exist.
 """
 
 import glob
@@ -48,6 +52,9 @@ _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _BOX = re.compile(r"^[!?]{3}\+? (inputs|outputs)\b.*\n((?:[ \t]*\n| {4}.*\n)*)", re.M)
 _NAME = re.compile(r"^ {4}[-*] `([a-z0-9_]+)`", re.M)
 _TAB = re.compile(r"^(\s*)=== \"(.+)\"")
+_JOURNEY = re.compile(r"^  ([a-z0-9-]+):\s*$")
+_STEP = re.compile(r"^\s+(#\s*)?-\s+(\S+\.md)")
+_TITLE = re.compile(r"^# (.+)$", re.M)
 _TERRAFORM_NAME = re.compile(r'^(?:variable|output) "([a-z0-9_]+)"', re.M)
 
 
@@ -68,6 +75,56 @@ def _terraform_names(repo):
                 with open(path, encoding="utf-8") as f:
                     names |= set(_TERRAFORM_NAME.findall(f.read()))
     return names
+
+
+def _journey_steps(path):
+    """Returns {journey: [(page, written)]}, including the commented-out pages."""
+    journeys, current = {}, None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = _JOURNEY.match(line)
+            if m:
+                current = journeys.setdefault(m.group(1), [])
+                continue
+            m = _STEP.match(line)
+            if m and current is not None:
+                current.append((m.group(2), not m.group(1)))
+    return journeys
+
+
+def _checklist(docs, journey, steps):
+    lines = [
+        f"# Checklist: {journey.replace('-', ' ')}",
+        "",
+        "Follow the steps in order and tick each one when it is done. "
+        "Each step lists what it needs before you start and what it gives.",
+        "",
+    ]
+    for page, written in steps:
+        if written:
+            with open(os.path.join(docs, page), encoding="utf-8") as f:
+                m = _TITLE.search(f.read())
+            lines.append(f"- [ ] [{m.group(1) if m else page}](../{page})")
+        else:
+            lines.append(
+                "- [ ] Not written yet: follow the [pooling pages](../coordinate/index.md)."
+            )
+    return "\n".join(lines) + "\n"
+
+
+def on_page_markdown(markdown, page, config, **kwargs):
+    """Fills a page whose front matter has `checklist: <journey>`."""
+    journey = page.meta.get("checklist")
+    if not journey:
+        return markdown
+    docs = config["docs_dir"]
+    steps = _journey_steps(os.path.join(docs, "journeys.yml")).get(journey)
+    if steps is None:
+        log.warning(
+            f"{page.file.src_uri}: `{journey}` is not a journey of docs/journeys.yml."
+        )
+        return markdown
+    return _checklist(docs, journey, steps)
 
 
 def _tab_sets(text):

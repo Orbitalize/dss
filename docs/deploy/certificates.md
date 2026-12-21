@@ -66,4 +66,4 @@ The datastore nodes of a pool authenticate each other with certificates. Each in
     - `instance_ca`: the CA of this instance, to give to the pool.
     - `pool_ca_bundle`: the CAs this instance trusts, including its own.
 
-Next: [deploy the services](services/index.md).
+Next: [deploy the services](services.md).

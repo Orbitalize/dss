@@ -59,7 +59,7 @@ during the [infrastructure](../deploy/infrastructure.md) deployment
 In the instructions below:
 
 * `$CLUSTER_CONTEXT` is the name of the Kubernetes cluster deployed as
-  [infrastructure](../deploy/infrastructure.md) onto which [services](../deploy/services/index.md) will be deployed.
+  [infrastructure](../deploy/infrastructure.md) onto which [services](../deploy/services.md) will be deployed.
 * `$NAMESPACE` is the namespace for this DSS instance
 * `ENDPOINT` is the `host:port` pair at which the other participants of the
   pool reach the Raft listener of one node of this instance (e.g.
@@ -211,7 +211,7 @@ instances creating the pool at the same time as other participants).
    instance (`raft_automatic_bootstrap_nodes` in the terraform variables).
 
 1. Deploy the services as described in
-   [services deployment](../deploy/services/index.md).  The other participants
+   [services deployment](../deploy/services.md).  The other participants
    deploy normally: their nodes start waiting and are added by this instance
    as soon as they are reachable.
 
@@ -263,7 +263,7 @@ empty data directory and wait to be added to the pool by an existing node.
    different ID cannot join the pool.
 
 1. Deploy the services as described in
-   [services deployment](../deploy/services/index.md).
+   [services deployment](../deploy/services.md).
 
 1. An existing node adds the nodes of this instance to the pool, one at a
    time: see [adding a node](../reference/raft-membership.md#adding-a-node).
@@ -276,4 +276,4 @@ empty data directory and wait to be added to the pool by an existing node.
 
 ## Next steps
 
-Proceed to [services deployment](../deploy/services/index.md).
+Proceed to [services deployment](../deploy/services.md).

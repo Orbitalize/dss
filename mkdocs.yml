@@ -90,11 +90,15 @@ plugins:
         "deployment/pooling/index.md": "coordinate/index.md"
         "deployment/pooling/raft.md": "coordinate/raft.md"
         "deployment/pooling/yugabyte.md": "coordinate/yugabyte.md"
-        "deployment/services/after-terraform.md": "deploy/services/after-terraform.md"
-        "deployment/services/index.md": "deploy/services/index.md"
-        "deployment/services/support.md": "deploy/services/support.md"
-        "deployment/services/to-minikube.md": "deploy/services/to-minikube.md"
-        "deployment/verification/index.md": "deploy/verification/index.md"
+        "deployment/services/after-terraform.md": "deploy/services.md"
+        "deploy/services/after-terraform.md": "deploy/services.md"
+        "deployment/services/index.md": "deploy/services.md"
+        "deployment/services/support.md": "deploy/cleanup.md"
+        "deploy/services/support.md": "deploy/cleanup.md"
+        "deployment/services/to-minikube.md": "deploy/services.md"
+        "deploy/services/to-minikube.md": "deploy/services.md"
+        "deployment/verification/index.md": "deploy/verify-instance.md"
+        "deploy/verification/index.md": "deploy/verify-instance.md"
 
 hooks:
   - mkdocs_hooks.py

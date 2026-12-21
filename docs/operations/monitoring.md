@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Some of these [tools](../deploy/services/index.md#prerequisites) are required to interact with monitoring services.
+Some of these [tools](../deploy/tools.md) are required to interact with monitoring services.
 
 ## Grafana / Prometheus stack
 
